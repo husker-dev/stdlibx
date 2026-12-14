@@ -1,6 +1,4 @@
-@file:OptIn(ExperimentalWasmDsl::class)
-
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import com.huskerdev.nativekt.gradle.*
 import org.apache.tools.ant.taskdefs.condition.Os
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -8,7 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.maven.publish)
-    id("com.huskerdev.native-kt") version "4.0.8"
+    alias(libs.plugins.nativekt)
 }
 
 group = "com.huskerdev"
@@ -54,7 +52,6 @@ kotlin {
         iosArm64()
         iosSimulatorArm64()
 
-        watchosArm32()
         watchosArm64()
         watchosDeviceArm64()
         watchosSimulatorArm64()
@@ -88,6 +85,13 @@ tasks.register("generateEmojiSplitter") {
 
     doFirst {
         generateEmojiSplitter(target, "com.huskerdev.stdlibx.font")
+    }
+}
+
+publishing {
+    publications.register<MavenPublication>("jvmNatives") {
+        artifactId = jvmNativesArtifactName
+        from(jvmNativesComponent)
     }
 }
 

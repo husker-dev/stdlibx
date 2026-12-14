@@ -6,7 +6,6 @@ api_file = "api.ndl"
 
 [cmake]
 language = "c"
-library_name = "stdlibxfont"
 project_dir = "."
 profile = "Release"
 
@@ -57,7 +56,6 @@ targets = [
     "iosSimulatorArm64",
 
     "watchosX64",
-    "watchosArm32",
     "watchosArm64",
     "watchosDeviceArm64",
     "watchosSimulatorArm64",

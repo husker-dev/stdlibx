@@ -64,7 +64,6 @@ kotlin {
         iosArm64()
         iosSimulatorArm64()
 
-        watchosArm32()
         watchosArm64()
         watchosDeviceArm64()
         watchosSimulatorArm64()
@@ -72,11 +71,6 @@ kotlin {
         tvosArm64()
         tvosSimulatorArm64()
     }
-
-    androidNativeX64()
-    androidNativeX86()
-    androidNativeArm32()
-    androidNativeArm64()
 
     sourceSets {
         commonTest.dependencies {

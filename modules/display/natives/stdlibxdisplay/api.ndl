@@ -1,0 +1,28 @@
+namespace global {
+    [internal] DisplayDesc get_primary_display();
+    [internal] Array<DisplayDesc> get_displays();
+    [internal] void subscribe(OnDisplayChangedCallback on_changed);
+    [internal] void unsubscribe();
+};
+
+[internal]
+dictionary DisplayDesc {
+    /*
+        + 0 → id
+        + 1 → x
+        + 2 → y
+        + 3 → width
+        + 4 → height
+        + 5 → dpi
+        + 6 → frequency
+        + 7 → bits
+        + 8 → is_primary
+        + 9, 10, 11, 12 → { width, height, bits, frequency }
+        + 13 → modes count
+        + 14..n → { width, height, bits, frequency }
+    */
+    Array<f64> info;
+    Array<i8>? edid;
+};
+
+[internal] callback OnDisplayChangedCallback = void ();

@@ -9,9 +9,11 @@ add_compile_options(
 
 # Install native-kt
 include(FetchContent)
-FetchContent_Declare(nativekt URL "https://github.com/husker-dev/native-kt/releases/download/4.0.8/nativekt-cmake.tar.gz")
+FetchContent_Declare(nativekt
+        GIT_REPOSITORY https://github.com/husker-dev/native-kt-cmake.git
+        GIT_TAG 4.1.3
+)
 FetchContent_MakeAvailable(nativekt)
-nativekt_generate("nativekt.toml")
 
 # Install Brotli
 set(BUILD_SHARED_LIBS OFF)
@@ -91,9 +93,9 @@ add_library(stdlibxfont OBJECT
         src/source.c
 )
 target_compile_options(stdlibxfont PRIVATE -Wno-initializer-overrides)
+nativekt_configure(stdlibxfont "nativekt.toml")
 
 # Link dependencies
-target_link_libraries(stdlibxfont PRIVATE NativeKt::bindings)
 target_link_libraries(stdlibxfont PRIVATE freetype)
 target_link_libraries(stdlibxfont PRIVATE harfbuzz)
 target_link_libraries(stdlibxfont PRIVATE SheenBidi::SheenBidi)

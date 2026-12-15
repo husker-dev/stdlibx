@@ -8,6 +8,7 @@ include("modules:fs")
 include("modules:process")
 include("modules:font")
 include("modules:display")
+include("modules:window")
 
 pluginManagement {
     repositories {

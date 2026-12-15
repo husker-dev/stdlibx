@@ -1,0 +1,262 @@
+namespace global {
+    [internal] void init_application();
+    [internal] bool is_main_thread();
+    [internal] void invoke_on_application_thread(ApplicationThreadCallback runnable);
+
+    [internal] void poll_message();
+    [internal] void wait_message(i32 timeout_ms);
+    [internal] void post_empty_message();
+};
+
+[internal]
+interface WindowHandle {
+    constructor(CallbackContainer callbacks);
+    i32 get_display_id();
+    f32 get_dpi();
+    void request_close();
+    void request_focus();
+    void set_visibility(bool value);
+    void set_title(string value);
+    void set_position(f32 x, f32 y);
+    void set_size(f32 width, f32 height);
+    void set_min_size(f32 width, f32 height);
+    void set_max_size(f32 width, f32 height);
+    void set_cursor(Cursor value);
+    void set_minimizable(bool value);
+    void set_maximizable(bool value);
+    void set_closeable(bool value);
+    void set_resizable(bool value);
+    void set_enabled(bool value);
+};
+
+[internal]
+dictionary CallbackContainer {
+    OnClosingCallback           on_closing;
+    OnEventCallback             on_closed;
+    OnResizeCallback            on_resize;
+    OnMoveCallback              on_move;
+    OnFocusChangedCallback      on_focus;
+    OnDpiChangedCallback        on_dpi_changed;
+    OnDisplayChangedCallback    on_display_changed;
+
+    OnPointerCallback           on_pointer_move;
+    OnPointerCallback           on_pointer_enter;
+    OnPointerCallback           on_pointer_leave;
+    OnPointerButtonCallback     on_pointer_down;
+    OnPointerButtonCallback     on_pointer_up;
+    OnPointerCallback           on_pointer_cancel;
+    OnPointerScrollCallback     on_pointer_scroll;
+
+    OnPointerCallback           on_pointer_zoom_begin;
+    OnPointerDataCallback       on_pointer_zoom;
+    OnPointerCallback           on_pointer_zoom_end;
+
+    OnPointerCallback           on_pointer_rotation_begin;
+    OnPointerDataCallback       on_pointer_rotation;
+    OnPointerCallback           on_pointer_rotation_end;
+
+    OnKeyEventCallback          on_key_down;
+    OnKeyEventCallback          on_key_up;
+    OnKeyEventCallback          on_key_typed;
+};
+
+enum WindowStyle {
+    "UNDECORATED",
+    "NO_TITLEBAR"
+};
+
+enum Cursor {
+    "DEFAULT",
+    "HAND",
+    "TEXT",
+    "WAIT",
+    "PROGRESS",
+    "CROSSHAIR",
+    "NOT_ALLOWED",
+    "HELP",
+
+    "SIZE_VERTICAL_DOUBLE",
+    "SIZE_HORIZONTAL_DOUBLE",
+    "SIZE_W",
+    "SIZE_E",
+    "SIZE_N",
+    "SIZE_S",
+    "SIZE_NE",
+    "SIZE_SE",
+    "MOVE",
+
+    "SCROLL_ALL",
+    "SCROLL_UP",
+    "SCROLL_DOWN",
+    "SCROLL_LEFT",
+    "SCROLL_RIGHT",
+    "SCROLL_TOP_LEFT",
+    "SCROLL_TOP_RIGHT",
+    "SCROLL_BOTTOM_LEFT",
+    "SCROLL_BOTTOM_RIGHT"
+};
+
+enum PointerType {
+    "MOUSE",
+    "TOUCH",
+    "PEN"
+};
+
+enum VirtualKey {
+    "UNKNOWN",
+
+    "SPACE",
+    "APOSTROPHE",
+    "COMMA",
+    "MINUS",
+    "PERIOD",
+    "SLASH",
+    
+    "NUM_0",
+    "NUM_1",
+    "NUM_2",
+    "NUM_3",
+    "NUM_4",
+    "NUM_5",
+    "NUM_6",
+    "NUM_7",
+    "NUM_8",
+    "NUM_9",
+    
+    "SEMICOLON",
+    "EQUAL",
+    
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    
+    "LEFT_BRACKET",
+    "BACKSLASH",
+    "RIGHT_BRACKET",
+    "GRAVE_ACCENT",
+    "ESCAPE",
+    "ENTER",
+    "TAB",
+    "BACKSPACE",
+    "INSERT",
+    "DELETE",
+    
+    "RIGHT",
+    "LEFT",
+    "DOWN",
+    "UP",
+    
+    "PAGE_UP",
+    "PAGE_DOWN",
+    "HOME",
+    "END",
+    "CAPS_LOCK",
+    "SCROLL_LOCK",
+    "NUM_LOCK",
+    "PRINT_SCREEN",
+    
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10",
+    "F11",
+    "F12",
+    "F13",
+    "F14",
+    "F15",
+    "F16",
+    "F17",
+    "F18",
+    "F19",
+    "F20",
+    "F21",
+    "F22",
+    "F23",
+    "F24",
+    "F25",
+    
+    "KP_0",
+    "KP_1",
+    "KP_2",
+    "KP_3",
+    "KP_4",
+    "KP_5",
+    "KP_6",
+    "KP_7",
+    "KP_8",
+    "KP_9",
+    "KP_DECIMAL",
+    "KP_DIVIDE",
+    "KP_MULTIPLY",
+    "KP_SUBTRACT",
+    "KP_ADD",
+    "KP_ENTER",
+    "KP_EQUAL",
+    
+    "LEFT_SHIFT",
+    "LEFT_CONTROL",
+    "LEFT_ALT",
+    "LEFT_SUPER",
+    
+    "RIGHT_SHIFT",
+    "RIGHT_CONTROL",
+    "RIGHT_ALT",
+    "RIGHT_SUPER",
+    
+    "LEFT_COMMAND",
+    "RIGHT_COMMAND",
+    
+    "MEDIA_PREVIOUS",
+    "MEDIA_NEXT",
+    "MEDIA_PAUSE",
+    
+    "VOLUME_UP",
+    "VOLUME_DOWN",
+    "VOLUME_MUTE"
+};
+
+[internal] callback ApplicationThreadCallback = void ();
+
+[internal] callback OnClosingCallback = bool ();
+[internal] callback OnEventCallback = void ();
+[internal] callback OnResizeCallback = void (f32 width, f32 height);
+[internal] callback OnMoveCallback = void (f32 x, f32 y);
+[internal] callback OnFocusChangedCallback = void (bool value);
+[internal] callback OnDpiChangedCallback = void (f32 value);
+[internal] callback OnDisplayChangedCallback = void (i32 id);
+
+[internal] callback OnPointerCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, i32 modifiers);
+[internal] callback OnPointerButtonCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, i32 button, i32 modifiers);
+[internal] callback OnPointerScrollCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, f32 delta_x, f32 delta_y, i32 modifiers);
+[internal] callback OnPointerDataCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, f32 data, i32 modifiers);
+
+[internal] callback OnKeyEventCallback = void (VirtualKey virtual_key, i32 native_code, string? characters, i32 modifiers);

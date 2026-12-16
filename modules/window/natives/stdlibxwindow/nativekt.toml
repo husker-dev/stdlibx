@@ -6,7 +6,7 @@ api_file = "api.ndl"
 
 [cmake]
 language-macos = "objc"
-language-windows = "c"
+language-windows = "cpp"
 language-linux = "c"
 project_dir = "."
 profile = "Release"

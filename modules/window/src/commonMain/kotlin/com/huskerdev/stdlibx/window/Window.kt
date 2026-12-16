@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.math.roundToInt
 
 class Window {
     companion object {
@@ -16,8 +17,12 @@ class Window {
 
         private val applicationIsRunning = AtomicBoolean(false)
 
-        fun runOnApplicationThread(action: () -> Unit) =
-            invokeOnApplicationThread(action)
+        fun runOnEventCompatibleThread(action: () -> Unit) {
+            if (isEventCompatibleThread())
+                action()
+            else
+                com.huskerdev.stdlibx.window.runOnEventCompatibleThread(action)
+        }
 
         fun pollMessage() =
             com.huskerdev.stdlibx.window.pollMessage()
@@ -31,15 +36,14 @@ class Window {
         fun runApplicationLoop() {
             if(!applicationIsRunning.compareAndSet(expectedValue = false, newValue = true))
                 return
-            if(isMainThread()) {
-                while(applicationIsRunning.load()) {
-                    waitMessage(-1)
-                }
-            } else {
-                invokeOnApplicationThread {
+
+            runOnEventCompatibleThread {
+                try {
                     while (applicationIsRunning.load()) {
                         waitMessage(-1)
                     }
+                } finally {
+                    applicationIsRunning.store(false)
                 }
             }
         }
@@ -85,7 +89,7 @@ class Window {
     typealias OnMovedListener = (x: Float, y: Float) -> Unit
     typealias OnFocusChangedListener = (focused: Boolean) -> Unit
     typealias OnDpiChangedChangedListener = (dpi: Float) -> Unit
-    typealias OnDisplayChangedChangedListener = (id: Int) -> Unit
+    typealias OnDisplayChangedChangedListener = (id: String) -> Unit
 
     typealias PointerListener = (event: PointerEvent) -> Unit
     typealias PointerButtonListener = (event: PointerButtonEvent) -> Unit
@@ -158,7 +162,7 @@ class Window {
         onDpiChanged.value.forEach { it(value) }
     }
 
-    private val onDisplayChangedCallback: OnDisplayChangedCallback = { value: Int ->
+    private val onDisplayChangedCallback: OnDisplayChangedCallback = { value: String ->
         if (displayId != value) {
             displayId = value
             onDisplayChanged.value.forEach { it(value) }
@@ -175,8 +179,10 @@ class Window {
         findPointerById(pointerId, type, x, y, modifiers)
     }
 
-    private val onPointerLeaveCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
-        val pointer = findPointerById(pointerId, type, x, y, modifiers)
+    private val onPointerLeaveCallback: OnPointerCallback = leave@{ pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
+        val pointer = pointers.firstOrNull { it.id == pointerId && it.type == type } ?: return@leave
+        pointer.move(x, y)
+
         if(pointer.pressedButtons.isEmpty()) {
             pointersList.update { it - pointer }
             val event = PointerEvent.Impl(pointer, modifiers)
@@ -201,8 +207,8 @@ class Window {
             onPointerLeaveCallback(pointerId, type, x, y, modifiers)
     }
 
-    private val onPointerCanceledCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
-        val pointer = findPointerById(pointerId, type, x, y, modifiers)
+    private val onPointerCanceledCallback: OnPointerCancelCallback = cancel@{ pointerId: Int, modifiers: Int ->
+        val pointer = pointers.firstOrNull { it.id == pointerId } ?: return@cancel
         pointersList.update { it - pointer }
 
         val event = PointerEvent.Impl(pointer, modifiers)
@@ -356,84 +362,68 @@ class Window {
         get() = assertNotClosed { field }
         private set
 
-    var displayId: Int = handle.getDisplayId()
+    var displayId: String = handle.getDisplayId()
         get() = assertNotClosed { field }
         private set
 
-    var focused: Boolean = true
+    var focused: Boolean = false
         get() = assertNotClosed { field }
         private set
 
     private var _x: Float = 0f
     var x: Float
-        get() = assertNotClosed {
-            _x
-        }
+        get() = assertNotClosed { _x }
         set(value) = assertNotClosed {
-            _x = value
-            handle.setPosition(_x, _y)
+            handle.setPosition(value, _y)
         }
     var pixelsX: Int
         get() = assertNotClosed {
             (_x * dpi).toInt()
         }
         set(value) = assertNotClosed {
-            _x = value / dpi
-            handle.setPosition(_x, _y)
+            handle.setPosition(value / dpi, _y)
         }
 
     private var _y: Float = 0f
     var y: Float
-        get() = assertNotClosed {
-            _y
-        }
+        get() = assertNotClosed { _y }
         set(value) = assertNotClosed {
-            _y = value
-            handle.setPosition(_x, _y)
+            handle.setPosition(_x, value)
         }
     var pixelsY: Int
         get() = assertNotClosed {
             (_y * dpi).toInt()
         }
         set(value) = assertNotClosed {
-            _y = value / dpi
-            handle.setPosition(_x, _y)
+            handle.setPosition(_x, value / dpi)
         }
 
     private var _width: Float = 400f
     var width: Float
-        get() = assertNotClosed {
-            _width
-        }
+        get() = assertNotClosed { _width }
         set(value) = assertNotClosed {
-            _width = value
-            handle.setSize(_width, _height)
+            handle.setSize(value, _height)
         }
     var pixelsWidth: Int
         get() = assertNotClosed {
-            (_width * dpi).toInt()
+            (_width * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
-            _width = value / dpi
-            handle.setSize(_width, _height)
+            handle.setSize(value / dpi, _height)
         }
 
     private var _height: Float = 400f
     var height: Float
-        get() = assertNotClosed {
-            _height
-        }
+        get() = assertNotClosed { _height }
         set(value) = assertNotClosed {
-            _height = value
-            handle.setSize(_width, _height)
+            handle.setSize(_width, value)
         }
     var pixelsHeight: Int
         get() = assertNotClosed {
-            (_height * dpi).toInt()
+            (_height * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
-            _height = value / dpi
-            handle.setSize(_width, _height)
+            handle.setSize(_width, value / dpi)
         }
 
     private var _minWidth: Float = 0f
@@ -447,7 +437,7 @@ class Window {
         }
     var pixelsMinWidth: Int
         get() = assertNotClosed {
-            (_minWidth * dpi).toInt()
+            (_minWidth * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
             _minWidth = value / dpi
@@ -465,7 +455,7 @@ class Window {
         }
     var pixelsMinHeight: Int
         get() = assertNotClosed {
-            (_minHeight * dpi).toInt()
+            (_minHeight * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
             _minHeight = value / dpi
@@ -483,7 +473,7 @@ class Window {
         }
     var pixelsMaxWidth: Int
         get() = assertNotClosed {
-            (_maxWidth * dpi).toInt()
+            (_maxWidth * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
             _maxWidth = value / dpi
@@ -501,7 +491,7 @@ class Window {
         }
     var pixelsMaxHeight: Int
         get() = assertNotClosed {
-            (_maxHeight * dpi).toInt()
+            (_maxHeight * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
             _maxHeight = value / dpi
@@ -518,10 +508,14 @@ class Window {
 
     fun setMinSize(width: Float, height: Float) = assertNotClosed {
         handle.setMinSize(width, height)
+        _minWidth = width
+        _minHeight = height
     }
 
     fun setMaxSize(width: Float, height: Float) = assertNotClosed {
         handle.setMaxSize(width, height)
+        _maxWidth = width
+        _maxHeight = height
     }
 
     fun requestFocus() = assertNotClosed {

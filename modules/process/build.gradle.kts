@@ -1,5 +1,6 @@
 @file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
 
+import org.apache.tools.ant.taskdefs.condition.Os
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.Family
@@ -39,7 +40,9 @@ kotlin {
     mingwX64()
     linuxX64()
     linuxArm64()
-    macosArm64()
+    if(Os.isFamily(Os.FAMILY_MAC)) {
+        macosArm64()
+    }
 
     targets.withType<KotlinNativeTarget>().configureEach {
         if (konanTarget.family == Family.LINUX || konanTarget.family == Family.OSX) {

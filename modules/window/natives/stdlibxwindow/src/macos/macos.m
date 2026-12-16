@@ -12,8 +12,9 @@
 #import <IOKit/hidsystem/IOLLEvent.h>
 #import <AppKit/AppKit.h>
 
-static int32_t displayIdForScreen(NSScreen* screen) {
-    return (int32_t)[screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue];
+static KTString* displayIdForScreen(NSScreen* screen) {
+    NSNumber* number = screen.deviceDescription[@"NSScreenNumber"];
+    return [[KTString alloc] initWithNSString:number.stringValue ?: @""];
 }
 
 // CustomAppDelegate
@@ -283,7 +284,7 @@ __attribute__((objc_runtime_name("Stdlibxwindow_CoreCursor")))
 }
 
 - (void) windowDidResize:(NSNotification*)notification {
-    NSSize size = self.window.contentView.frame.size;
+    NSSize size = self.bounds.size;
     [self.callbacks.onResize invoke:size.width
                              height:size.height];
 }
@@ -309,7 +310,9 @@ __attribute__((objc_runtime_name("Stdlibxwindow_CoreCursor")))
 
 - (void) windowDidChangeScreen:(NSNotification*)notification {
     NSWindow* window = notification.object;
-    [self.callbacks.onDisplayChanged invoke:displayIdForScreen(window.screen)];
+    NSScreen* screen = window.screen;
+    if (screen)
+        [self.callbacks.onDisplayChanged invoke:displayIdForScreen(screen)];
 }
 
 - (void) windowDidChangeBackingProperties:(NSNotification*)notification {
@@ -746,10 +749,9 @@ __attribute__((objc_runtime_name("Stdlibxwindow_CoreCursor")))
         if (pointerId == nil) continue;
         CustomView* view = [self customView];
         
-        [view sendMouseEventWithPointerId:pointerId.intValue
-                                     type:PointerType_TOUCH
-                                 position:[touch locationInView:view]
-                                 callback:view.callbacks.onPointerCancel];
+        if (view != nil && !view->disabled)
+            [view.callbacks.onPointerCancel invoke:pointerId.intValue
+                                         modifiers:[view getModifierKeys]];
         
         [fingerIds removeObjectForKey:touch.identity];
         processed = true;
@@ -789,11 +791,11 @@ __attribute__((objc_runtime_name("Stdlibxwindow_CoreCursor")))
     }];
 }
 
-+ (BOOL) isMainThread {
++ (BOOL) isEventCompatibleThread {
     return NSThread.isMainThread;
 }
 
-+ (void) invokeOnApplicationThread:(ApplicationThreadCallback* _Nonnull)runnable {
++ (void) runOnEventCompatibleThread:(ApplicationThreadCallback* _Nonnull)runnable {
     [ThreadUtilities performOnMainThread:YES block:^{
         [runnable invoke];
     }];
@@ -955,7 +957,7 @@ static NSCursor* cursorForType(Cursor type) {
     WindowHandle* this = [self new];
     [ThreadUtilities performOnMainThread:YES block:^{
         // Create window
-        NSWindow* window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 100, 100)
+        NSWindow* window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 400)
                                                        styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable
                                                          backing:NSBackingStoreBuffered
                                                            defer:NO];
@@ -975,7 +977,6 @@ static NSCursor* cursorForType(Cursor type) {
         removeTitleButtonsClipping(window);
         
         // Initial properties
-        [this setSize:400.0 height:400.0];
         [this setPosition:0.0 y:0.0];
     }];
     return this;
@@ -1025,11 +1026,13 @@ static NSCursor* cursorForType(Cursor type) {
             fmin(fmax(height, minSize.height), maxSize.height)
         );
 
-        NSRect contentRect = [window contentRectForFrameRect:window.frame];
-        contentRect.origin.y += NSHeight(contentRect) - size.height;
-        contentRect.size = size;
-
-        [window setFrame:[window frameRectForContentRect:contentRect] display:YES animate:YES];
+        NSRect frame = [window frameRectForContentRect:NSMakeRect(0, 0, size.width, size.height)];
+        frame.origin = NSMakePoint(
+            NSMinX(window.frame),
+            NSMaxY(window.frame) - NSHeight(frame));
+        [window setFrame:frame
+                 display:YES
+                 animate:YES];
     }];
 }
 
@@ -1064,10 +1067,10 @@ static NSCursor* cursorForType(Cursor type) {
     }];
 }
 
-- (int32_t) getDisplayId {
-    __block int32_t result;
+- (KTString* _Nonnull) getDisplayId {
+    __block KTString* result;
     [ThreadUtilities performOnMainThread:YES block:^{
-        result = displayIdForScreen(window.screen);
+        result = displayIdForScreen(window.screen ?: NSScreen.screens.firstObject);
     }];
     return result;
 }

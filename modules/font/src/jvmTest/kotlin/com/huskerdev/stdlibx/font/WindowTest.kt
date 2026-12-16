@@ -32,9 +32,9 @@ class WindowTest {
             }
 
             var fontFace = FontFace(Paths.get("InterVariable.woff2").absolutePathString())
-            val emojiFace = systemFonts.first { it.family.lowercase().contains("emoji") }
-            val arabicFace = systemFonts.first { it.family.lowercase().contains("geeza pro") }
-            val chineseFace = systemFonts.first { it.family.lowercase().contains("heiti tc") }
+            val emojiFace = systemFonts.firstOrNull { it.family.lowercase().contains("emoji") } ?: fontFace
+            val arabicFace = systemFonts.firstOrNull { it.family.lowercase().contains("geeza pro") } ?: fontFace
+            val chineseFace = systemFonts.firstOrNull { it.family.lowercase().contains("heiti tc") } ?: fontFace
 
             var fontScale = 1.0
             var fontText = "\uD83E\uDD81 Sample AVß; 1/3, 0, 1.5"

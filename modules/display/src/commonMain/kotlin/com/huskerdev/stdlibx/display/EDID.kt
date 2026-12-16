@@ -53,11 +53,14 @@ data class EDID(
             .toString(16)
             .padStart(4, '0')
 
-    val serialNumber: String
-        get() = (15 downTo 12).joinToString("") { i ->
-            (bytes[i].toInt() and 0xFF)
-                .toString(16)
-                .padStart(2, '0')
+    val serialNumber: String?
+        get() {
+            val value = (15 downTo 12).joinToString("") { i ->
+                (bytes[i].toInt() and 0xFF)
+                    .toString(16)
+                    .padStart(2, '0')
+            }
+            return if(value == "00000000") null else value
         }
 
     val isDigital: Boolean

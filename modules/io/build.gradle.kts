@@ -2,6 +2,7 @@
 @file:Suppress("UnstableApiUsage")
 
 import com.android.build.api.withAndroid
+import org.apache.tools.ant.taskdefs.condition.Os
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -75,7 +76,9 @@ kotlin {
     mingwX64()
     linuxX64()
     linuxArm64()
-    macosArm64()
+    if(Os.isFamily(Os.FAMILY_MAC)) {
+        macosArm64()
+    }
 
     sourceSets {
         commonMain.dependencies {

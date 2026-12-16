@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.24)
 
 project("stdlibxdisplay")
 
-enable_language(OBJC)
-
 # Load dependencies
 include(FetchContent)
 FetchContent_Declare(nativekt
@@ -13,11 +11,27 @@ FetchContent_Declare(nativekt
 FetchContent_MakeAvailable(nativekt)
 
 # Create library
-add_library(stdlibxdisplay OBJECT src/macos.m src/macos_utils.m)
+if(WIN32)
+    add_library(stdlibxdisplay OBJECT src/windows/windows.c)
+    target_link_libraries(stdlibxdisplay PRIVATE
+            -luser32
+            -lcfgmgr32
+            -lsetupapi
+            -ladvapi32
+            -lshcore
+    )
+elseif(APPLE)
+    enable_language(OBJC)
+    add_library(stdlibxdisplay OBJECT src/macos/macos.m src/macos/macos_utils.m)
+    target_compile_options(stdlibxdisplay PRIVATE -fobjc-arc)
+    target_link_libraries(stdlibxdisplay PRIVATE
+            "-framework Foundation"
+            "-framework AppKit"
+            "-framework IOKit"
+    )
+elseif(UNIX)
+    # Linux
+endif()
+
 nativekt_configure(stdlibxdisplay "nativekt.toml")
-target_compile_options(stdlibxdisplay PRIVATE -Wno-initializer-overrides -fobjc-arc)
-target_link_libraries(stdlibxdisplay PRIVATE
-        "-framework Foundation"
-        "-framework AppKit"
-        "-framework IOKit"
-)
+target_compile_options(stdlibxdisplay PRIVATE -Wno-initializer-overrides)

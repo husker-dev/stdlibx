@@ -1,7 +1,7 @@
 namespace global {
     [internal] void init_application();
-    [internal] bool is_main_thread();
-    [internal] void invoke_on_application_thread(ApplicationThreadCallback runnable);
+    [internal, critical] bool is_event_compatible_thread();
+    [internal] void run_on_event_compatible_thread(ApplicationThreadCallback runnable);
 
     [internal] void poll_message();
     [internal] void wait_message(i32 timeout_ms);
@@ -11,7 +11,7 @@ namespace global {
 [internal]
 interface WindowHandle {
     constructor(CallbackContainer callbacks);
-    i32 get_display_id();
+    string get_display_id();
     f32 get_dpi();
     void request_close();
     void request_focus();
@@ -44,7 +44,7 @@ dictionary CallbackContainer {
     OnPointerCallback           on_pointer_leave;
     OnPointerButtonCallback     on_pointer_down;
     OnPointerButtonCallback     on_pointer_up;
-    OnPointerCallback           on_pointer_cancel;
+    OnPointerCancelCallback     on_pointer_cancel;
     OnPointerScrollCallback     on_pointer_scroll;
 
     OnPointerCallback           on_pointer_zoom_begin;
@@ -252,9 +252,10 @@ enum VirtualKey {
 [internal] callback OnMoveCallback = void (f32 x, f32 y);
 [internal] callback OnFocusChangedCallback = void (bool value);
 [internal] callback OnDpiChangedCallback = void (f32 value);
-[internal] callback OnDisplayChangedCallback = void (i32 id);
+[internal] callback OnDisplayChangedCallback = void (string display_id);
 
 [internal] callback OnPointerCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, i32 modifiers);
+[internal] callback OnPointerCancelCallback = void (i32 pointer_id, i32 modifiers);
 [internal] callback OnPointerButtonCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, i32 button, i32 modifiers);
 [internal] callback OnPointerScrollCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, f32 delta_x, f32 delta_y, i32 modifiers);
 [internal] callback OnPointerDataCallback = void (i32 pointer_id, PointerType type, f32 x, f32 y, f32 data, i32 modifiers);

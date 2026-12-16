@@ -6,7 +6,8 @@ class Main {
     @Test
     fun test() = runTest {
         fun printInfo(display: Display) {
-            println("===== #${display.id} =======")
+            println("===== ${display.id} =======")
+            println("- system name: ${display.systemName}")
             println("- size: [${display.width}, ${display.height}]")
             println("- position: [${display.x}, ${display.y}]")
             println("- frequency: ${display.frequency}")

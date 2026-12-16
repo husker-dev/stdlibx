@@ -8,7 +8,8 @@ private fun DisplayDesc.toDisplay(): Display {
     fun nextDouble() = info[i++]
 
     return Display(
-        id = nextInt(),
+        id = id,
+        systemName = name,
         x = nextDouble(),
         y = nextDouble(),
         width = nextDouble(),
@@ -35,7 +36,8 @@ private fun DisplayDesc.toDisplay(): Display {
 }
 
 data class Display(
-    val id: Int,
+    val id: String,
+    val systemName: String,
     val x: Double,
     val y: Double,
     val width: Double,

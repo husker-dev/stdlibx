@@ -2,7 +2,6 @@ cmake_minimum_required(VERSION 3.24)
 
 project("stdlibxwindow")
 
-enable_language(OBJC)
 
 # Load dependencies
 include(FetchContent)
@@ -13,11 +12,35 @@ FetchContent_Declare(nativekt
 FetchContent_MakeAvailable(nativekt)
 
 # Create library
-add_library(stdlibxwindow OBJECT src/macos.m src/macos_utils.m)
+if(WIN32)
+    enable_language(CXX)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+    add_library(stdlibxwindow OBJECT
+            src/windows/windows.cpp
+            src/windows/windows_window.cpp
+    )
+    target_link_libraries(stdlibxwindow PRIVATE
+            -luser32
+            -lole32
+            -lcfgmgr32
+            -lsetupapi
+            -ladvapi32
+            -lshcore
+    )
+elseif(APPLE)
+    enable_language(OBJC)
+    add_library(stdlibxwindow OBJECT src/macos/macos.m src/macos/macos_utils.m)
+    target_compile_options(stdlibxwindow PRIVATE -fobjc-arc)
+    target_link_libraries(stdlibxwindow PRIVATE
+            "-framework Foundation"
+            "-framework AppKit"
+            "-framework IOKit"
+    )
+elseif(UNIX)
+    # Linux
+endif()
+
 nativekt_configure(stdlibxwindow "nativekt.toml")
-target_compile_options(stdlibxwindow PRIVATE -Wno-initializer-overrides -fobjc-arc)
-target_link_libraries(stdlibxwindow PRIVATE
-        "-framework Foundation"
-        "-framework AppKit"
-        "-framework IOKit"
-)
+target_compile_options(stdlibxwindow PRIVATE -Wno-initializer-overrides)

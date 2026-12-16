@@ -53,47 +53,44 @@ static KTDoubleArray* _Nonnull createInfoFromNSScreen(NSScreen* screen) {
         ) valid_modes_count++;
     }
     
-    int32_t data_length = 13 + (valid_modes_count * 4);
-    double* data = malloc(data_length * sizeof(double));
-    
-    // index
-    data[0] = displayId;
-    
+    const int32_t data_length = 12 + valid_modes_count * 4;
+    double* data = calloc(data_length, sizeof(double));
+
     // bounds
-    const NSRect bounds = [screen convertRectToBacking:screen.frame];
-    data[1] = bounds.origin.x;
-    data[2] = bounds.origin.y;
-    data[3] = bounds.size.width;
-    data[4] = bounds.size.height;
-    
+    const NSRect bounds = screen.frame;
+    data[0] = NSMinX(bounds);
+    data[1] = NSMaxY(NSScreen.screens.firstObject.frame) - NSMaxY(bounds);
+    data[2] = NSWidth(bounds);
+    data[3] = NSHeight(bounds);
+
     // dpi
-    data[5] = [screen backingScaleFactor];
-    
+    data[4] = screen.backingScaleFactor;
+
     // frequency
-    data[6] = [screen maximumFramesPerSecond];
-    
+    data[5] = screen.maximumFramesPerSecond;
+
     // bits
-    data[7] = NSBitsPerPixelFromDepth(screen.depth);
-    
+    data[6] = NSBitsPerPixelFromDepth(screen.depth);
+
     // current mode
     CGDisplayModeRef mode = CGDisplayCopyDisplayMode(displayId);
-    data[8] = (double) CGDisplayModeGetPixelWidth(mode);
-    data[9] = (double) CGDisplayModeGetPixelHeight(mode);
-    data[10] = (double) getDisplayBitsPerPixel(mode);
-    data[11] = (double) CGDisplayModeGetRefreshRate(mode);
+    data[7] = CGDisplayModeGetPixelWidth(mode);
+    data[8] = CGDisplayModeGetPixelHeight(mode);
+    data[9] = getDisplayBitsPerPixel(mode);
+    data[10] = CGDisplayModeGetRefreshRate(mode);
     CGDisplayModeRelease(mode);
-    
+
     // modes
-    data[12] = valid_modes_count;
+    data[11] = valid_modes_count;
     for(int32_t i = 0, r = 0; i < modes_count; i++){
         CGDisplayModeRef mode = (CGDisplayModeRef) CFArrayGetValueAtIndex(modes, i);
         if(CGDisplayModeGetPixelWidth(mode) != CGDisplayModeGetWidth(mode) ||
            CGDisplayModeGetPixelHeight(mode) != CGDisplayModeGetHeight(mode)
         ) continue;
-        data[13 + 4*r  ] = (double) CGDisplayModeGetWidth(mode);
-        data[13 + 4*r+1] = (double) CGDisplayModeGetHeight(mode);
-        data[13 + 4*r+2] = (double) getDisplayBitsPerPixel(mode);
-        data[13 + 4*r+3] = (double) CGDisplayModeGetRefreshRate(mode);
+        data[12 + 4*r  ] = (double) CGDisplayModeGetWidth(mode);
+        data[12 + 4*r+1] = (double) CGDisplayModeGetHeight(mode);
+        data[12 + 4*r+2] = (double) getDisplayBitsPerPixel(mode);
+        data[12 + 4*r+3] = (double) CGDisplayModeGetRefreshRate(mode);
         r++;
     }
     
@@ -205,6 +202,8 @@ static KTByteArray* _Nullable createEdidFromNSScreen(NSScreen* screen) {
 
     while ((service = IOIteratorNext(iterator)) != 0){
         info = IODisplayCreateInfoDictionary(service, kIODisplayOnlyPreferredName);
+        IOObjectRelease(service);
+        if (!info) continue;
 
         CFNumberRef vendorIDRef = (CFNumberRef)CFDictionaryGetValue(info, CFSTR(kDisplayVendorID));
         CFNumberRef productIDRef = (CFNumberRef)CFDictionaryGetValue(info, CFSTR(kDisplayProductID));
@@ -224,8 +223,14 @@ static KTByteArray* _Nullable createEdidFromNSScreen(NSScreen* screen) {
 
         CFDataRef edidData = CFDictionaryGetValue(info, CFSTR(kIODisplayEDIDKey));
 
-        KTByteArray* result = [[KTByteArray alloc] initWithElements:(int8_t*)CFDataGetLength(edidData)
-                                                             length:(int32_t)CFDataGetLength(edidData)];
+        CFIndex length = edidData ? CFDataGetLength(edidData) : 0;
+        if (length < 128 || length > INT32_MAX) {
+            CFRelease(info);
+            continue;
+        }
+        KTByteArray* result = [[KTByteArray alloc] initWithElements:(const int8_t*)CFDataGetBytePtr(edidData)
+                                                             length:(int32_t)length
+                                                           makeCopy:YES];
         CFRelease(info);
         IOObjectRelease(iterator);
         return result;
@@ -278,8 +283,14 @@ static KTByteArray* _Nullable createEdidFromNSScreen(NSScreen* screen) {
 }
 
 static DisplayDesc* createDisplayFromNSScreen(NSScreen* screen) {
-    return [[DisplayDesc alloc] initWithInfo:createInfoFromNSScreen(screen)
-                                        edid:createEdidFromNSScreen(screen)];
+    NSNumber* number = screen.deviceDescription[@"NSScreenNumber"];
+    KTString* displayId = [[KTString alloc] initWithNSString:number.stringValue ?: @""];
+    KTString* name = [[KTString alloc] initWithNSString:screen.localizedName ?: @""];
+
+return [[DisplayDesc alloc] initWithId_:displayId
+                                   name:name
+                                   info:createInfoFromNSScreen(screen)
+                                   edid:createEdidFromNSScreen(screen)];
 }
 
 // ===========================
@@ -289,7 +300,7 @@ static id _Nullable screenObserver;
 @implementation NativeKt (display)
 
 + (DisplayDesc*) getPrimaryDisplay {
-    return createDisplayFromNSScreen([NSScreen mainScreen]);
+    return createDisplayFromNSScreen(NSScreen.screens.firstObject);
 }
 
 + (KTArray*) getDisplays {

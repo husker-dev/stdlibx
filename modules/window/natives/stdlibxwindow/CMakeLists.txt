@@ -21,13 +21,12 @@ if(WIN32)
             src/windows/windows.cpp
             src/windows/windows_window.cpp
     )
+    target_include_directories(stdlibxwindow SYSTEM BEFORE PRIVATE
+            "${CMAKE_CURRENT_LIST_DIR}/../../../../mingw-w64/include"
+    )
     target_link_libraries(stdlibxwindow PRIVATE
             -luser32
             -lole32
-            -lcfgmgr32
-            -lsetupapi
-            -ladvapi32
-            -lshcore
     )
 elseif(APPLE)
     enable_language(OBJC)

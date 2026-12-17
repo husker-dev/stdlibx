@@ -50,7 +50,10 @@ data class Display(
     val edid: EDID?
 ) {
     companion object {
-        suspend fun init() = loadLibStdlibxdisplay()
+        suspend fun init() {
+            loadLibStdlibxdisplay()
+            com.huskerdev.stdlibx.display.init()
+        }
 
         val primary: Display
             get() = getPrimaryDisplay().toDisplay()

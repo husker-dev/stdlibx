@@ -1,13 +1,17 @@
 #pragma once
 
 #include <nativekt.hpp>
+#include "compat.hpp"
+
 #include <climits>
 #include <memory>
 #include <string>
 #include <windows.h>
+#include <directmanipulation.h>
 #include <windowsx.h>
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
 
 
 struct WindowHandle : IWindowHandle {
@@ -53,8 +57,7 @@ static std::wstring kstring_to_wstring(const KString& value) {
     if (!MultiByteToWideChar(
         CP_UTF8, MB_ERR_INVALID_CHARS,
         value.get_data(), length, result.data(), size
-    ))
-        return {};
+    )) return {};
 
     return result;
 }

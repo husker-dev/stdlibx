@@ -1,9 +1,15 @@
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0A00
+#endif
+#ifndef WINVER
+#define WINVER _WIN32_WINNT
+#endif
+
 #include <nativekt.h>
 
 #include <windows.h>
+#include "compat.hpp"
 #include <setupapi.h>
-#include <cfgmgr32.h>
-#include <shellscalingapi.h>
 
 static const GUID MY_GUID_DEVINTERFACE_MONITOR = {
     0xe6f07b5f, 0xee97, 0x4a90, { 0xb0, 0x76, 0x33, 0xf5, 0x7b, 0xf4, 0xea, 0xa7 }
@@ -120,11 +126,10 @@ static KDoubleArray* get_info(HMONITOR monitor) {
     data[3] = info.rcMonitor.bottom - info.rcMonitor.top;
 
     // dpi
-    double dpi = GetDpiForSystem() / 96.0;
-    UINT dpi_x, dpi_y;
-    if (SUCCEEDED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi_x, &dpi_y)))
-        dpi = dpi_x / 96.0;
-    data[4] = dpi;
+    UINT dpi = 0, dpi_y;
+    if (FAILED(compat.GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi, &dpi_y)))
+        dpi = compat.GetDpiForSystem();
+    data[4] = dpi ? dpi / 96.0 : 1.0;
 
     // frequency
     data[5] = devmode.dmDisplayFrequency;
@@ -181,7 +186,7 @@ static DisplayDesc* wrap_monitor(HMONITOR monitor) {
 // ======================
 
 static HCMNOTIFICATION hNotify = NULL;
-static RC_OnDisplayChangedCallback* _Nonnull display_changed_callback = NULL;
+static RC_OnDisplayChangedCallback* display_changed_callback = NULL;
 
 static BOOL CALLBACK MonitorEnumProc(HMONITOR hMon, HDC hdc, LPRECT lprcMonitor, LPARAM pData){
     (void)hdc;
@@ -211,6 +216,10 @@ static DWORD CALLBACK OnMonitorDeviceNotify(
 
 // ======================
 
+void init(void) {
+    init_display();
+}
+
 DisplayDesc* _Nonnull get_primary_display(void) {
     const POINT zero = { .x = 0, .y = 0 };
     return wrap_monitor(MonitorFromPoint(zero, MONITOR_DEFAULTTOPRIMARY));
@@ -228,12 +237,12 @@ void subscribe(RC_OnDisplayChangedCallback* _Nonnull on_changed) {
     filter.FilterType = CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE;
     filter.u.DeviceInterface.ClassGuid = MY_GUID_DEVINTERFACE_MONITOR;
 
-    CM_Register_Notification(&filter, on_changed, OnMonitorDeviceNotify, &hNotify);
+    compat.CM_Register_Notification(&filter, on_changed, OnMonitorDeviceNotify, &hNotify);
     display_changed_callback = on_changed;
 }
 
 void unsubscribe(void) {
-    CM_Unregister_Notification(hNotify);
+    compat.CM_Unregister_Notification(hNotify);
     display_changed_callback->free(display_changed_callback);
 
     hNotify = NULL;

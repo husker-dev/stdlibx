@@ -23,9 +23,7 @@ static LRESULT CALLBACK WndProc(const HWND hwnd, const UINT msg, const WPARAM wP
 }
 
 void init_application() {
-    SetProcessDpiAwarenessContext(
-        DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
-    );
+    compat::init();
     EnableMouseInPointer(TRUE);
 
     WNDCLASSW wc = {};

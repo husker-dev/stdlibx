@@ -42,12 +42,12 @@ namespace {
 
         SIZE frame_size() const {
             RECT rect = {};
-            if (!AdjustWindowRectExForDpi(
-                &rect,
-                GetWindowLongW(hwnd, GWL_STYLE), FALSE,
-                GetWindowLongW(hwnd, GWL_EXSTYLE),
-                GetDpiForWindow(hwnd)
-            )) return {};
+            const DWORD style = GetWindowLongW(hwnd, GWL_STYLE);
+            const DWORD ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
+            const UINT dpi = compat::GetDpiForWindow(hwnd);
+
+            if (!compat::AdjustWindowRectExForDpi(&rect, style, FALSE, ex_style, dpi))
+                return {};
             return { rect.right - rect.left, rect.bottom - rect.top };
         }
 
@@ -56,7 +56,7 @@ namespace {
         }
 
         float get_dpi() override {
-            const UINT dpi = GetDpiForWindow(hwnd);
+            const UINT dpi = compat::GetDpiForWindow ? compat::GetDpiForWindow(hwnd) : 0;
             return dpi ? static_cast<float>(dpi) / USER_DEFAULT_SCREEN_DPI : 1.f;
         }
 
@@ -134,9 +134,14 @@ namespace {
             RECT rect = {};
             if (IsIconic(hwnd) || IsZoomed(hwnd)) {
                 flags |= SWP_NOSIZE;
-            } else if (!GetClientRect(hwnd, &rect) || !AdjustWindowRectExForDpi(
-                &rect, updated, FALSE, GetWindowLongW(hwnd, GWL_EXSTYLE), GetDpiForWindow(hwnd)
-            )) return;
+            } else {
+                if (!GetClientRect(hwnd, &rect))
+                    return;
+                const DWORD ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
+                const UINT dpi = compat::GetDpiForWindow(hwnd);
+                if (!compat::AdjustWindowRectExForDpi(&rect, updated, FALSE, ex_style, dpi))
+                    return;
+            }
 
             SetLastError(ERROR_SUCCESS);
             if (!SetWindowLongW(hwnd, GWL_STYLE, updated) && GetLastError() != ERROR_SUCCESS)

@@ -13,12 +13,13 @@ FetchContent_MakeAvailable(nativekt)
 # Create library
 if(WIN32)
     add_library(stdlibxdisplay OBJECT src/windows/windows.c)
+    target_include_directories(stdlibxdisplay SYSTEM BEFORE PRIVATE
+            "${CMAKE_CURRENT_LIST_DIR}/../../../../mingw-w64/include"
+    )
     target_link_libraries(stdlibxdisplay PRIVATE
             -luser32
-            -lcfgmgr32
             -lsetupapi
             -ladvapi32
-            -lshcore
     )
 elseif(APPLE)
     enable_language(OBJC)

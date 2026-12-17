@@ -1,4 +1,5 @@
 namespace global {
+    [internal, critical] void init();
     [internal] DisplayDesc get_primary_display();
     [internal] Array<DisplayDesc> get_displays();
     [internal] void subscribe(OnDisplayChangedCallback on_changed);

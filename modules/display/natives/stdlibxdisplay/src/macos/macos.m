@@ -299,6 +299,8 @@ static id _Nullable screenObserver;
 
 @implementation NativeKt (display)
 
++ (void) init { }
+
 + (DisplayDesc*) getPrimaryDisplay {
     return createDisplayFromNSScreen(NSScreen.screens.firstObject);
 }

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "windows.hpp"
-#include <directmanipulation.h>
 #include <wrl/client.h>
 #include <cmath>
 
@@ -21,7 +20,7 @@ struct TouchpadGesture {
         if (!GetCursorPos(&point) || !ScreenToClient(hwnd, &point))
             return;
 
-        const UINT dpi = GetDpiForWindow(hwnd);
+        const UINT dpi = compat::GetDpiForWindow(hwnd);
         const float factor = dpi ? static_cast<float>(USER_DEFAULT_SCREEN_DPI) / dpi : 1.f;
         const float dx = (m[4] - last_x) * factor;
         const float dy = (m[5] - last_y) * factor;

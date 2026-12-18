@@ -982,6 +982,18 @@ static NSCursor* cursorForType(Cursor type) {
     return this;
 }
 
+- (WindowHandleType) getType {
+    return NS;
+}
+
+- (int64_t) getHandle1 {
+    return (int64_t) window;
+}
+
+- (int64_t) getHandle2 {
+    return 0;
+}
+
 - (void) requestClose {
     [ThreadUtilities performOnMainThread:YES block:^{
         NSWindow* __attribute__((objc_precise_lifetime)) closingWindow = window;

@@ -10,6 +10,10 @@ namespace global {
 
 [internal]
 interface WindowHandle {
+    [critical] WindowHandleType get_type();
+    [critical] i64 get_handle1();
+    [critical] i64 get_handle2();
+
     constructor(CallbackContainer callbacks);
     string get_display_id();
     f32 get_dpi();
@@ -58,6 +62,13 @@ dictionary CallbackContainer {
     OnKeyEventCallback          on_key_down;
     OnKeyEventCallback          on_key_up;
     OnKeyEventCallback          on_key_typed;
+};
+
+enum WindowHandleType {
+    "WINDOWS",
+    "NS",
+    "X11",
+    "WAYLAND"
 };
 
 enum WindowStyle {

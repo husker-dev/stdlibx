@@ -302,6 +302,13 @@ class Window {
         onKeyTyped = onKeyTypedCallback
     ))
 
+    val nativeHandle: NativeWindowHandle = when (handle.getType()) {
+        WindowHandleType.WINDOWS -> WinWindowHandle(handle.getHandle1())
+        WindowHandleType.NS -> NSWindowHandle(handle.getHandle1())
+        WindowHandleType.X11 -> X11WindowHandle(handle.getHandle1(), handle.getHandle2())
+        WindowHandleType.WAYLAND -> WaylandWindowHandle(handle.getHandle1())
+    }
+
     var title: String = ""
         get() = assertNotClosed { field }
         set(value) = assertNotClosed {

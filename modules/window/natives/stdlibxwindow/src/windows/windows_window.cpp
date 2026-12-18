@@ -51,6 +51,18 @@ namespace {
             return { rect.right - rect.left, rect.bottom - rect.top };
         }
 
+        WindowHandleType get_type() override {
+            return WINDOWS;
+        }
+
+        std::int64_t get_handle1() override {
+            return reinterpret_cast<std::int64_t>(hwnd);
+        }
+
+        std::int64_t get_handle2() override {
+            return 0;
+        }
+
         KString get_display_id() override {
             return get_monitor_id(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
         }

@@ -14,6 +14,11 @@ class ListenerList<T> {
         list.update { it - listener }
     }
 
-    val value: List<T>
-        get() = list.value
+    fun invokeEach(action: (T) -> Unit) {
+        list.value.forEach {
+            try {
+                action(it)
+            } catch (_: Throwable) {}
+        }
+    }
 }

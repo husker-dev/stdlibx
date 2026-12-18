@@ -39,7 +39,6 @@ class Main {
             }
         }
 
-        Display.init()
         Display.all.forEach(::printInfo)
     }
 }

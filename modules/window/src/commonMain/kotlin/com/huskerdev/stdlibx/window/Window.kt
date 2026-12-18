@@ -77,7 +77,7 @@ class Window {
                 pointersList.update { it + pointer }
 
                 val event = PointerEvent.Impl(pointer, modifiers)
-                onPointerEnter.value.forEach { it(event) }
+                onPointerEnter.invokeEach { it(event) }
             }
     }
 
@@ -131,48 +131,54 @@ class Window {
 
     private val onShouldCloseCallback: OnClosingCallback = {
         if(forcedClosing.load()) true
-        else onClosing.value.all { it() }
+        else {
+            var shouldClose = true
+            onClosing.invokeEach {
+                if(!it()) shouldClose = false
+            }
+            shouldClose
+        }
     }
 
     private val onWillCloseCallback: OnEventCallback = {
         closed.store(true)
         handle.close()
-        onClosed.value.forEach { it() }
+        onClosed.invokeEach { it() }
     }
 
     private val onResizeCallback: OnResizeCallback = { width: Float, height: Float ->
         _width = width
         _height = height
-        onResized.value.forEach { it(width, height) }
+        onResized.invokeEach { it(width, height) }
     }
 
     private val onMoveCallback: OnMoveCallback = { x: Float, y: Float ->
         _x = x
         _y = y
-        onMove.value.forEach { it(x, y) }
+        onMove.invokeEach { it(x, y) }
     }
 
     private val onFocusCallback: OnFocusChangedCallback = { value: Boolean ->
         focused = value
-        onFocusChanged.value.forEach { it(value) }
+        onFocusChanged.invokeEach { it(value) }
     }
 
     private val onDpiChangedCallback: OnDpiChangedCallback = { value ->
         dpi = value
-        onDpiChanged.value.forEach { it(value) }
+        onDpiChanged.invokeEach { it(value) }
     }
 
     private val onDisplayChangedCallback: OnDisplayChangedCallback = { value: String ->
         if (displayId != value) {
             displayId = value
-            onDisplayChanged.value.forEach { it(value) }
+            onDisplayChanged.invokeEach { it(value) }
         }
     }
 
     private val onPointerMoveCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerEvent.Impl(pointer, modifiers)
-        onPointerMove.value.forEach { it(event) }
+        onPointerMove.invokeEach { it(event) }
     }
 
     private val onPointerEnterCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
@@ -186,7 +192,7 @@ class Window {
         if(pointer.pressedButtons.isEmpty()) {
             pointersList.update { it - pointer }
             val event = PointerEvent.Impl(pointer, modifiers)
-            onPointerLeave.value.forEach { it(event) }
+            onPointerLeave.invokeEach { it(event) }
         }
     }
 
@@ -194,14 +200,14 @@ class Window {
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         pointer.buttonDown(button)
         val event = PointerButtonEvent.Impl(pointer, button, modifiers)
-        onPointerDown.value.forEach { it(event) }
+        onPointerDown.invokeEach { it(event) }
     }
 
     private val onPointerUpCallback: OnPointerButtonCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, button: Int, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         pointer.buttonUp(button)
         val event = PointerButtonEvent.Impl(pointer, button, modifiers)
-        onPointerUp.value.forEach { it(event) }
+        onPointerUp.invokeEach { it(event) }
         
         if(pointer.x < 0 || pointer.y < 0 || pointer.x > width || pointer.y > height)
             onPointerLeaveCallback(pointerId, type, x, y, modifiers)
@@ -212,64 +218,64 @@ class Window {
         pointersList.update { it - pointer }
 
         val event = PointerEvent.Impl(pointer, modifiers)
-        onPointerCanceled.value.forEach { it(event) }
+        onPointerCanceled.invokeEach { it(event) }
     }
 
     private val onPointerScrollCallback: OnPointerScrollCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, deltaX: Float, deltaY: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerScrollEvent.Impl(pointer, deltaX, deltaY, modifiers)
-        onPointerScroll.value.forEach { it(event) }
+        onPointerScroll.invokeEach { it(event) }
     }
 
     private val onPointerZoomBeginCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerEvent.Impl(pointer, modifiers)
-        onPointerZoomBegin.value.forEach { it(event) }
+        onPointerZoomBegin.invokeEach { it(event) }
     }
 
     private val onPointerZoomCallback: OnPointerDataCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, value: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerZoomEvent.Impl(pointer, magnification = value, modifiers)
-        onPointerZoom.value.forEach { it(event) }
+        onPointerZoom.invokeEach { it(event) }
     }
 
     private val onPointerZoomEndCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerEvent.Impl(pointer, modifiers)
-        onPointerZoomEnd.value.forEach { it(event) }
+        onPointerZoomEnd.invokeEach { it(event) }
     }
 
     private val onPointerRotationBeginCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerEvent.Impl(pointer, modifiers)
-        onPointerRotationBegin.value.forEach { it(event) }
+        onPointerRotationBegin.invokeEach { it(event) }
     }
 
     private val onPointerRotationCallback: OnPointerDataCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, value: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerRotationEvent.Impl(pointer, rotation = value, modifiers)
-        onPointerRotation.value.forEach { it(event) }
+        onPointerRotation.invokeEach { it(event) }
     }
 
     private val onPointerRotationEndCallback: OnPointerCallback = { pointerId: Int, type: PointerType, x: Float, y: Float, modifiers: Int ->
         val pointer = findPointerById(pointerId, type, x, y, modifiers)
         val event = PointerEvent.Impl(pointer, modifiers)
-        onPointerRotationEnd.value.forEach { it(event) }
+        onPointerRotationEnd.invokeEach { it(event) }
     }
 
     private val onKeyDownCallback: OnKeyEventCallback = { virtualKey: VirtualKey, keyCode: Int, characters: String?, modifiers: Int ->
         val event = KeyEvent.Impl(virtualKey, keyCode, characters, modifiers)
-        onKeyDown.value.forEach { it(event) }
+        onKeyDown.invokeEach { it(event) }
     }
 
     private val onKeyUpCallback: OnKeyEventCallback = { virtualKey: VirtualKey, keyCode: Int, characters: String?, modifiers: Int ->
         val event = KeyEvent.Impl(virtualKey, keyCode, characters, modifiers)
-        onKeyUp.value.forEach { it(event) }
+        onKeyUp.invokeEach { it(event) }
     }
 
     private val onKeyTypedCallback: OnKeyEventCallback = { virtualKey: VirtualKey, keyCode: Int, characters: String?, modifiers: Int ->
         val event = KeyEvent.Impl(virtualKey, keyCode, characters, modifiers)
-        onKeyTyped.value.forEach { it(event) }
+        onKeyTyped.invokeEach { it(event) }
     }
 
     private val handle = WindowHandle(CallbackContainer(
@@ -385,7 +391,7 @@ class Window {
         }
     var pixelsX: Int
         get() = assertNotClosed {
-            (_x * dpi).toInt()
+            (_x * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
             handle.setPosition(value / dpi, _y)
@@ -399,7 +405,7 @@ class Window {
         }
     var pixelsY: Int
         get() = assertNotClosed {
-            (_y * dpi).toInt()
+            (_y * dpi).roundToInt()
         }
         set(value) = assertNotClosed {
             handle.setPosition(_x, value / dpi)

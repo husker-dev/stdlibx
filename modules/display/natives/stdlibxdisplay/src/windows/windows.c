@@ -110,6 +110,11 @@ static KDoubleArray* get_info(HMONITOR monitor) {
     DEVMODEW devmode = {};
     devmode.dmSize = sizeof(devmode);
 
+    UINT dpi_x = 0, dpi_y;
+    if (FAILED(compat.GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi_x, &dpi_y)))
+        dpi_x = compat.GetDpiForSystem();
+    const double dpi = dpi_x / 96.0;
+
     DWORD modes_count = 0;
     while (EnumDisplaySettingsW(info.szDevice, modes_count, &devmode)) {
         modes_count++;
@@ -120,16 +125,13 @@ static KDoubleArray* get_info(HMONITOR monitor) {
     double* data = malloc(data_length * sizeof(double));
 
     // bounds
-    data[0] = info.rcMonitor.left;
-    data[1] = info.rcMonitor.top;
-    data[2] = info.rcMonitor.right - info.rcMonitor.left;
-    data[3] = info.rcMonitor.bottom - info.rcMonitor.top;
+    data[0] = info.rcMonitor.left / dpi;
+    data[1] = info.rcMonitor.top / dpi;
+    data[2] = (info.rcMonitor.right - info.rcMonitor.left) / dpi;
+    data[3] = (info.rcMonitor.bottom - info.rcMonitor.top) / dpi;
 
     // dpi
-    UINT dpi = 0, dpi_y;
-    if (FAILED(compat.GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi, &dpi_y)))
-        dpi = compat.GetDpiForSystem();
-    data[4] = dpi ? dpi / 96.0 : 1.0;
+    data[4] = dpi;
 
     // frequency
     data[5] = devmode.dmDisplayFrequency;

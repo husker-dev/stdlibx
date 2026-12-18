@@ -49,10 +49,18 @@ data class Display(
     val availableModes: Set<DisplayMode>,
     val edid: EDID?
 ) {
+    val pixelsX: Int  = (dpi * x).roundToInt()
+
+    val pixelsY: Int = (dpi * y).roundToInt()
+
+    val pixelsWidth: Int = (dpi * width).roundToInt()
+
+    val pixelsHeight: Int = (dpi * height).roundToInt()
+
     companion object {
-        suspend fun init() {
-            loadLibStdlibxdisplay()
-            com.huskerdev.stdlibx.display.init()
+        init {
+            loadLibStdlibxdisplaySync()
+            init()
         }
 
         val primary: Display

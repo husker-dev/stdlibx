@@ -1,0 +1,156 @@
+namespace global {
+    [internal] void init_application();
+    [internal, critical] bool is_event_compatible_thread();
+    [internal] void run_on_event_compatible_thread(ApplicationThreadCallback runnable);
+    [internal] WindowHandleType get_window_type();
+
+    [internal] void poll_message();
+    [internal] void wait_message(i32 timeout_ms);
+    [internal] void post_empty_message();
+};
+
+[internal]
+interface WindowHandle {
+    Array<i64> get_handles();
+
+    constructor(CallbackContainer callbacks);
+    string get_display_id();
+    f32 get_dpi();
+    void request_close();
+    void request_focus();
+    void set_visibility(bool value);
+    void set_title(string value);
+    void set_position(f32 x, f32 y);
+    void set_size(f32 width, f32 height);
+    void set_min_size(f32 width, f32 height);
+    void set_max_size(f32 width, f32 height);
+    void set_cursor(i32 value);
+    void set_minimizable(bool value);
+    void set_maximizable(bool value);
+    void set_closeable(bool value);
+    void set_resizable(bool value);
+    void set_enabled(bool value);
+};
+
+[internal]
+dictionary CallbackContainer {
+    OnClosingCallback           on_closing;
+    OnEventCallback             on_closed;
+    OnResizeCallback            on_resize;
+    OnMoveCallback              on_move;
+    OnFocusChangedCallback      on_focus;
+    OnDpiChangedCallback        on_dpi_changed;
+    OnDisplayChangedCallback    on_display_changed;
+
+    OnPointerCallback           on_pointer_move;
+    OnPointerCallback           on_pointer_enter;
+    OnPointerCallback           on_pointer_leave;
+    OnPointerButtonCallback     on_pointer_down;
+    OnPointerButtonCallback     on_pointer_up;
+    OnPointerButtonCallback     on_pointer_click;
+    OnPointerCancelCallback     on_pointer_cancel;
+    OnPointerScrollCallback     on_pointer_scroll;
+
+    OnTouchpadCallback          on_touchpad_zoom_begin;
+    OnTouchpadDataCallback      on_touchpad_zoom;
+    OnTouchpadCallback          on_touchpad_zoom_end;
+
+    OnTouchpadCallback          on_touchpad_rotation_begin;
+    OnTouchpadDataCallback      on_touchpad_rotation;
+    OnTouchpadCallback          on_touchpad_rotation_end;
+
+    OnKeyEventCallback          on_key_down;
+    OnKeyEventCallback          on_key_up;
+    OnKeyEventCallback          on_key_typed;
+};
+
+enum WindowHandleType {
+    "WINDOWS",
+    "NS",
+    "X11",
+    "WAYLAND"
+};
+
+enum WindowStyle {
+    "UNDECORATED",
+    "NO_TITLEBAR"
+};
+
+[internal] callback ApplicationThreadCallback = void ();
+
+[internal] callback OnClosingCallback = bool ();
+[internal] callback OnEventCallback = void ();
+[internal] callback OnResizeCallback = void (f32 width, f32 height);
+[internal] callback OnMoveCallback = void (f32 x, f32 y);
+[internal] callback OnFocusChangedCallback = void (bool value);
+[internal] callback OnDpiChangedCallback = void (f32 value);
+[internal] callback OnDisplayChangedCallback = void (string display_id);
+
+[internal] callback OnPointerCallback = void (
+    i32 pointer_id,
+    i32 device_id,
+    i32 type,
+    f32 x,
+    f32 y,
+    f32 pressure,
+    f32 tilt_x,
+    f32 tilt_y,
+    f32 twist,
+    f32 distance,
+    f32 width,
+    f32 height,
+    i32 modifiers
+);
+[internal] callback OnPointerCancelCallback = void (
+    i32 pointer_id,
+    i32 device_id,
+    i32 modifiers
+);
+[internal] callback OnPointerButtonCallback = void (
+    i32 pointer_id,
+    i32 device_id,
+    i32 type,
+    f32 x,
+    f32 y,
+    i32 button,
+    f32 pressure,
+    f32 tilt_x,
+    f32 tilt_y,
+    f32 twist,
+    f32 distance,
+    f32 width,
+    f32 height,
+    i32 clicks,
+    i32 modifiers
+);
+[internal] callback OnPointerScrollCallback = void (
+    i32 pointer_id,
+    i32 device_id,
+    i32 type,
+    f32 x,
+    f32 y,
+    f32 delta_x,
+    f32 delta_y,
+    i32 modifiers
+);
+
+// Touchpad: Scale/Rotation (device_id = mouse)
+[internal] callback OnTouchpadCallback = void (
+    i32 pointer_id,
+    i32 device_id,
+    i32 type,
+    f32 x,
+    f32 y
+    i32 modifiers
+);
+[internal] callback OnTouchpadDataCallback = void (
+    i32 pointer_id,
+    i32 device_id,
+    i32 type,
+    f32 x,
+    f32 y,
+    f32 data,
+    i32 modifiers
+);
+
+[internal] callback OnKeyEventCallback = void (i32 virtual_key, i32 device_id, i32 native_code, string? characters, i32 modifiers);

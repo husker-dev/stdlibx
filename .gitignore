@@ -5,6 +5,9 @@ build/
 !**/src/test/**/build/
 local.properties
 
+**/xcuserdata/
+**/DerivedData/
+
 ### IntelliJ IDEA ###
 .idea
 *.iws

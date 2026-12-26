@@ -1,0 +1,5 @@
+namespace global {
+    [critical, internal] void init_example_gl_scene();
+    [critical, internal] void render_example_gl_scene(i32 width, i32 height);
+    [critical, internal] void destroy_example_gl_scene();
+};

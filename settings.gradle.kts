@@ -8,7 +8,16 @@ include("modules:fs")
 include("modules:process")
 include("modules:font")
 include("modules:display")
-include("modules:window")
+
+include("modules:ui:ui")
+include("modules:ui:ui:test-desktop")
+include("modules:ui:ui:test-android")
+include("modules:ui:ui:test-ios")
+
+include("modules:ui:graphics-gl")
+include("modules:ui:graphics-gl:test-desktop")
+include("modules:ui:graphics-gl:test-android")
+include("modules:ui:graphics-gl:test-ios")
 
 pluginManagement {
     repositories {

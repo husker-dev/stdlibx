@@ -1,0 +1,66 @@
+namespace global {
+    [internal] Array<GLDevice> get_devices();
+
+    [internal] GLContextDescription create_context_in_window(
+        i64 window_handle1,
+        i64 window_handle2,
+        i64 device_handle,
+        i64 share_with,
+        i32 profile,
+        i32 major_version,
+        i32 minor_version,
+        bool debug,
+        i32 msaa,
+        bool doubleBuffering,
+        i32 redBits,
+        i32 greenBits,
+        i32 blueBits,
+        i32 alphaBits,
+        i32 depthBits,
+        i32 stencilBits,
+        bool transparency
+    );
+
+    [internal] GLContextDescription create_context(
+        i64 share_with,
+        i64 device_handle,
+        i32 profile,
+        i32 major_version,
+        i32 minor_version,
+        bool debug,
+    );
+
+    [internal, critical] void context_clear();
+    [internal, critical] void context_make_current(i64 handle1, i64 handle2 = 0, i64 handle3 = 0, i64 handle4 = 0);
+    [internal] GLContextDescription? context_get_current();
+    [internal, critical] void context_close(i64 handle1, i64 handle2 = 0, i64 handle3 = 0, i64 handle4 = 0);
+
+    [internal, critical] void swap_buffers(i64 handle1, i64 handle2 = 0, i64 handle3 = 0, i64 handle4 = 0);
+    [internal] void set_swap_interval(i64 handle1, i64 handle2 = 0, i64 handle3 = 0, i64 handle4 = 0, i32 interval);
+    [internal, critical] void set_backing_size(i64 handle1, i64 handle2 = 0, i64 handle3 = 0, i64 handle4 = 0, i32 width, i32 height);
+};
+
+[internal]
+dictionary GLDevice {
+    string name;
+    i64 handle;
+};
+
+[internal]
+dictionary GLContextDescription {
+    string? error;
+    GLContextType type;
+    Array<i64>? handles;
+    i32 major_version;
+    i32 minor_version;
+    i32 profile;
+    bool debug;
+};
+
+[internal]
+enum GLContextType {
+    "WGL",
+    "GLX",
+    "EGL",
+    "CGL"
+};

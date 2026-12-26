@@ -1,0 +1,173 @@
+#pragma once
+
+enum {
+    PointerType_MOUSE = 0,
+    PointerType_TOUCH = 1,
+    PointerType_PEN = 2,
+    PointerType_ERASER = 3,
+};
+
+enum {
+    Cursor_NULL = 0,
+    Cursor_DEFAULT = 1,
+    Cursor_CONTEXT_MENU = 2,
+    Cursor_HELP = 3,
+    Cursor_POINTER = 4,
+    Cursor_PROGRESS = 5,
+    Cursor_WAIT = 6,
+    Cursor_CELL = 7,
+    Cursor_CROSSHAIR = 8,
+    Cursor_TEXT = 9,
+    Cursor_VERTICAL_TEXT = 10,
+    Cursor_ALIAS = 11,
+    Cursor_COPY = 12,
+    Cursor_MOVE = 13,
+    Cursor_NO_DROP = 14,
+    Cursor_NOT_ALLOWED = 15,
+    Cursor_GRAB = 16,
+    Cursor_GRABBING = 17,
+    Cursor_SCROLL_ALL = 18,
+    Cursor_COLUMN_SIZE = 19,
+    Cursor_ROW_SIZE = 20,
+    Cursor_N_RESIZE = 21,
+    Cursor_E_RESIZE = 22,
+    Cursor_S_RESIZE = 23,
+    Cursor_W_RESIZE = 24,
+    Cursor_NE_RESIZE = 25,
+    Cursor_NW_RESIZE = 26,
+    Cursor_SE_RESIZE = 27,
+    Cursor_SW_RESIZE = 28,
+    Cursor_EW_RESIZE = 29,
+    Cursor_NS_RESIZE = 30,
+    Cursor_NESW_RESIZE = 31,
+    Cursor_NWSE_RESIZE = 32,
+    Cursor_ZOOM_IN = 33,
+    Cursor_ZOOM_OUT = 34,
+};
+
+// VirtualKey
+#define VirtualKey_UNKNOWN 0
+#define VirtualKey_SPACE 1
+#define VirtualKey_APOSTROPHE 2
+#define VirtualKey_COMMA 3
+#define VirtualKey_MINUS 4
+#define VirtualKey_PERIOD 5
+#define VirtualKey_SLASH 6
+#define VirtualKey_NUM_0 7
+#define VirtualKey_NUM_1 8
+#define VirtualKey_NUM_2 9
+#define VirtualKey_NUM_3 10
+#define VirtualKey_NUM_4 11
+#define VirtualKey_NUM_5 12
+#define VirtualKey_NUM_6 13
+#define VirtualKey_NUM_7 14
+#define VirtualKey_NUM_8 15
+#define VirtualKey_NUM_9 16
+#define VirtualKey_SEMICOLON 17
+#define VirtualKey_EQUAL 18
+#define VirtualKey_A 19
+#define VirtualKey_B 20
+#define VirtualKey_C 21
+#define VirtualKey_D 22
+#define VirtualKey_E 23
+#define VirtualKey_F 24
+#define VirtualKey_G 25
+#define VirtualKey_H 26
+#define VirtualKey_I 27
+#define VirtualKey_J 28
+#define VirtualKey_K 29
+#define VirtualKey_L 30
+#define VirtualKey_M 31
+#define VirtualKey_N 32
+#define VirtualKey_O 33
+#define VirtualKey_P 34
+#define VirtualKey_Q 35
+#define VirtualKey_R 36
+#define VirtualKey_S 37
+#define VirtualKey_T 38
+#define VirtualKey_U 39
+#define VirtualKey_V 40
+#define VirtualKey_W 41
+#define VirtualKey_X 42
+#define VirtualKey_Y 43
+#define VirtualKey_Z 44
+#define VirtualKey_LEFT_BRACKET 45
+#define VirtualKey_BACKSLASH 46
+#define VirtualKey_RIGHT_BRACKET 47
+#define VirtualKey_GRAVE_ACCENT 48
+#define VirtualKey_ESCAPE 49
+#define VirtualKey_ENTER 50
+#define VirtualKey_TAB 51
+#define VirtualKey_BACKSPACE 52
+#define VirtualKey_INSERT 53
+#define VirtualKey_DELETE 54
+#define VirtualKey_RIGHT 55
+#define VirtualKey_LEFT 56
+#define VirtualKey_DOWN 57
+#define VirtualKey_UP 58
+#define VirtualKey_PAGE_UP 59
+#define VirtualKey_PAGE_DOWN 60
+#define VirtualKey_HOME 61
+#define VirtualKey_END 62
+#define VirtualKey_CAPS_LOCK 63
+#define VirtualKey_SCROLL_LOCK 64
+#define VirtualKey_NUM_LOCK 65
+#define VirtualKey_PRINT_SCREEN 66
+#define VirtualKey_F1 67
+#define VirtualKey_F2 68
+#define VirtualKey_F3 69
+#define VirtualKey_F4 70
+#define VirtualKey_F5 71
+#define VirtualKey_F6 72
+#define VirtualKey_F7 73
+#define VirtualKey_F8 74
+#define VirtualKey_F9 75
+#define VirtualKey_F10 76
+#define VirtualKey_F11 77
+#define VirtualKey_F12 78
+#define VirtualKey_F13 79
+#define VirtualKey_F14 80
+#define VirtualKey_F15 81
+#define VirtualKey_F16 82
+#define VirtualKey_F17 83
+#define VirtualKey_F18 84
+#define VirtualKey_F19 85
+#define VirtualKey_F20 86
+#define VirtualKey_F21 87
+#define VirtualKey_F22 88
+#define VirtualKey_F23 89
+#define VirtualKey_F24 90
+#define VirtualKey_F25 91
+#define VirtualKey_KP_0 92
+#define VirtualKey_KP_1 93
+#define VirtualKey_KP_2 94
+#define VirtualKey_KP_3 95
+#define VirtualKey_KP_4 96
+#define VirtualKey_KP_5 97
+#define VirtualKey_KP_6 98
+#define VirtualKey_KP_7 99
+#define VirtualKey_KP_8 100
+#define VirtualKey_KP_9 101
+#define VirtualKey_KP_DECIMAL 102
+#define VirtualKey_KP_DIVIDE 103
+#define VirtualKey_KP_MULTIPLY 104
+#define VirtualKey_KP_SUBTRACT 105
+#define VirtualKey_KP_ADD 106
+#define VirtualKey_KP_ENTER 107
+#define VirtualKey_KP_EQUAL 108
+#define VirtualKey_LEFT_SHIFT 109
+#define VirtualKey_LEFT_CONTROL 110
+#define VirtualKey_LEFT_ALT 111
+#define VirtualKey_LEFT_SUPER 112
+#define VirtualKey_RIGHT_SHIFT 113
+#define VirtualKey_RIGHT_CONTROL 114
+#define VirtualKey_RIGHT_ALT 115
+#define VirtualKey_RIGHT_SUPER 116
+#define VirtualKey_LEFT_COMMAND 117
+#define VirtualKey_RIGHT_COMMAND 118
+#define VirtualKey_MEDIA_PREVIOUS 119
+#define VirtualKey_MEDIA_NEXT 120
+#define VirtualKey_MEDIA_PAUSE 121
+#define VirtualKey_VOLUME_UP 122
+#define VirtualKey_VOLUME_DOWN 123
+#define VirtualKey_VOLUME_MUTE 124

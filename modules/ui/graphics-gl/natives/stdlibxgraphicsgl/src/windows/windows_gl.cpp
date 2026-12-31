@@ -9,6 +9,8 @@
 #include <GL/glext.h>
 #include <GL/wglext.h>
 
+using namespace stdlibx_ui_graphics_gl;
+
 namespace {
     constexpr int OPTION_SINGLE_BUFFER = 1;
 
@@ -83,10 +85,6 @@ static const char* init_wgl(WglBootstrap& wgl) {
     if (!wgl.create_context)
         return "WGL_ARB_create_context is unavailable";
     return nullptr;
-}
-
-KArray<GlDevice> get_devices() {
-    return KArray<GlDevice>(0);
 }
 
 static GlContextDescription creation_error(const char* error) {
@@ -298,150 +296,157 @@ cleanup:
     );
 }
 
-GlContextDescription create_context_in_window(
-    const std::int64_t window_handle1,
-    const std::int64_t,
-    const std::int64_t,
-    const std::int64_t share_with,
-    const std::int32_t profile,
-    const std::int32_t major_version,
-    const std::int32_t minor_version,
-    const bool debug,
-    const std::int32_t msaa,
-    const bool double_buffering,
-    const std::int32_t red_bits,
-    const std::int32_t green_bits,
-    const std::int32_t blue_bits,
-    const std::int32_t alpha_bits,
-    const std::int32_t depth_bits,
-    const std::int32_t stencil_bits,
-    const bool /* transparency */
-) {
-    const PixelFormatRequest request{
-        msaa,
-        double_buffering,
-        red_bits, green_bits, blue_bits, alpha_bits,
-        depth_bits, stencil_bits
-    };
-    return create_wgl_context(
-        reinterpret_cast<HWND>(window_handle1),
-        &request,
-        reinterpret_cast<HGLRC>(share_with),
-        profile, major_version, minor_version, debug
-    );
-}
+namespace stdlibx_ui_graphics_gl {
 
-GlContextDescription create_context(
-    const std::int64_t share_with,
-    const std::int64_t,
-    const std::int32_t profile,
-    const std::int32_t major_version,
-    const std::int32_t minor_version,
-    const bool debug
-) {
-    return create_wgl_context(
-        nullptr, nullptr,
-        reinterpret_cast<HGLRC>(share_with),
-        profile, major_version, minor_version, debug
-    );
-}
-
-void context_clear() {
-    wglMakeCurrent(nullptr, nullptr);
-}
-
-void context_make_current(
-    const std::int64_t handle,
-    const std::int64_t dc_handle,
-    const std::int64_t,
-    const std::int64_t
-) {
-    const auto context = reinterpret_cast<HGLRC>(handle);
-    const auto dc = reinterpret_cast<HDC>(dc_handle);
-    if (wglGetCurrentContext() != context || wglGetCurrentDC() != dc)
-        wglMakeCurrent(dc, context);
-}
-
-KOptional<GlContextDescription> context_get_current() {
-    const HGLRC context = wglGetCurrentContext();
-    const HDC dc = wglGetCurrentDC();
-
-    // Read basic context info
-    int major = 0, minor = 0, flags = 0, mask = 0;
-    if (!context || !dc || !read_version(major, minor))
-        return {};
-    read_context_flags(major, minor, flags, mask);
-
-    // Read double-buffered flag
-    GLboolean double_buffered = GL_FALSE;
-    glGetBooleanv(GL_DOUBLEBUFFER, &double_buffered);
-
-    return KOptional(describe_context(
-        context, dc, nullptr,
-        double_buffered ? 0 : OPTION_SINGLE_BUFFER,
-        major, minor, mask, flags
-    ));
-}
-
-void context_close(
-    const std::int64_t handle,
-    const std::int64_t handle2,
-    const std::int64_t handle3,
-    const std::int64_t
-) {
-    const auto context = reinterpret_cast<HGLRC>(handle);
-    const auto dc = reinterpret_cast<HDC>(handle2);
-    const auto owned = reinterpret_cast<HWND>(handle3);
-    const HWND window = owned ? owned : WindowFromDC(dc);
-
-    if (wglGetCurrentContext() == context)
-        context_clear();
-    if (!wglDeleteContext(context))
-        return;
-    ReleaseDC(window, dc);
-    if (owned)
-        DestroyWindow(owned);
-}
-
-void swap_buffers(
-    const std::int64_t,
-    const std::int64_t handle2,
-    const std::int64_t,
-    const std::int64_t handle4
-) {
-    // Do not call SwapBuffers with single-buffer
-    if (handle4 & OPTION_SINGLE_BUFFER) {
-        glFlush();
-        return;
+    KArray<GlDevice> get_devices() {
+        return KArray<GlDevice>(0);
     }
-    const auto dc = reinterpret_cast<HDC>(handle2);
-    if (SwapBuffers(dc) && GetPropW(WindowFromDC(dc), L"stdlibx.ResizePending"))
-        glFinish();
-}
 
-void set_swap_interval(
-    const std::int64_t handle,
-    const std::int64_t handle2,
-    const std::int64_t,
-    const std::int64_t handle4,
-    const std::int32_t interval
-) {
-    // Swap interval does not work with single-buffer
-    if (handle4 & OPTION_SINGLE_BUFFER)
-        return;
-
-    const HGLRC previous = wglGetCurrentContext();
-    const HDC previous_dc = wglGetCurrentDC();
-    const auto context = reinterpret_cast<HGLRC>(handle);
-    const auto dc = reinterpret_cast<HDC>(handle2);
-
-    const bool change = previous != context || previous_dc != dc;
-    if (!change || wglMakeCurrent(dc, context)) {
-        if (const auto set_interval = reinterpret_cast<PFNWGLSWAPINTERVALEXTPROC>(wgl_proc("wglSwapIntervalEXT")))
-            set_interval(interval);
+    GlContextDescription create_context_in_window(
+        const std::int64_t window_handle1,
+        const std::int64_t,
+        const std::int64_t,
+        const std::int64_t share_with,
+        const std::int32_t profile,
+        const std::int32_t major_version,
+        const std::int32_t minor_version,
+        const bool debug,
+        const std::int32_t msaa,
+        const bool double_buffering,
+        const std::int32_t red_bits,
+        const std::int32_t green_bits,
+        const std::int32_t blue_bits,
+        const std::int32_t alpha_bits,
+        const std::int32_t depth_bits,
+        const std::int32_t stencil_bits,
+        const bool /* transparency */
+    ) {
+        const PixelFormatRequest request{
+            msaa,
+            double_buffering,
+            red_bits, green_bits, blue_bits, alpha_bits,
+            depth_bits, stencil_bits
+        };
+        return create_wgl_context(
+            reinterpret_cast<HWND>(window_handle1),
+            &request,
+            reinterpret_cast<HGLRC>(share_with),
+            profile, major_version, minor_version, debug
+        );
     }
-    if (change)
-        wglMakeCurrent(previous_dc, previous);
-}
 
-void set_backing_size(std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int32_t, std::int32_t) {}
+    GlContextDescription create_context(
+        const std::int64_t share_with,
+        const std::int64_t,
+        const std::int32_t profile,
+        const std::int32_t major_version,
+        const std::int32_t minor_version,
+        const bool debug
+    ) {
+        return create_wgl_context(
+            nullptr, nullptr,
+            reinterpret_cast<HGLRC>(share_with),
+            profile, major_version, minor_version, debug
+        );
+    }
+
+    void context_clear() {
+        wglMakeCurrent(nullptr, nullptr);
+    }
+
+    void context_make_current(
+        const std::int64_t handle,
+        const std::int64_t dc_handle,
+        const std::int64_t,
+        const std::int64_t
+    ) {
+        const auto context = reinterpret_cast<HGLRC>(handle);
+        const auto dc = reinterpret_cast<HDC>(dc_handle);
+        if (wglGetCurrentContext() != context || wglGetCurrentDC() != dc)
+            wglMakeCurrent(dc, context);
+    }
+
+    KOptional<GlContextDescription> context_get_current() {
+        const HGLRC context = wglGetCurrentContext();
+        const HDC dc = wglGetCurrentDC();
+
+        // Read basic context info
+        int major = 0, minor = 0, flags = 0, mask = 0;
+        if (!context || !dc || !read_version(major, minor))
+            return {};
+        read_context_flags(major, minor, flags, mask);
+
+        // Read double-buffered flag
+        GLboolean double_buffered = GL_FALSE;
+        glGetBooleanv(GL_DOUBLEBUFFER, &double_buffered);
+
+        return KOptional(describe_context(
+            context, dc, nullptr,
+            double_buffered ? 0 : OPTION_SINGLE_BUFFER,
+            major, minor, mask, flags
+        ));
+    }
+
+    void context_close(
+        const std::int64_t handle,
+        const std::int64_t handle2,
+        const std::int64_t handle3,
+        const std::int64_t
+    ) {
+        const auto context = reinterpret_cast<HGLRC>(handle);
+        const auto dc = reinterpret_cast<HDC>(handle2);
+        const auto owned = reinterpret_cast<HWND>(handle3);
+        const HWND window = owned ? owned : WindowFromDC(dc);
+
+        if (wglGetCurrentContext() == context)
+            context_clear();
+        if (!wglDeleteContext(context))
+            return;
+        ReleaseDC(window, dc);
+        if (owned)
+            DestroyWindow(owned);
+    }
+
+    void swap_buffers(
+        const std::int64_t,
+        const std::int64_t handle2,
+        const std::int64_t,
+        const std::int64_t handle4
+    ) {
+        // Do not call SwapBuffers with single-buffer
+        if (handle4 & OPTION_SINGLE_BUFFER) {
+            glFlush();
+            return;
+        }
+        const auto dc = reinterpret_cast<HDC>(handle2);
+        if (SwapBuffers(dc) && GetPropW(WindowFromDC(dc), L"stdlibx.ResizePending"))
+            glFinish();
+    }
+
+    void set_swap_interval(
+        const std::int64_t handle,
+        const std::int64_t handle2,
+        const std::int64_t,
+        const std::int64_t handle4,
+        const std::int32_t interval
+    ) {
+        // Swap interval does not work with single-buffer
+        if (handle4 & OPTION_SINGLE_BUFFER)
+            return;
+
+        const HGLRC previous = wglGetCurrentContext();
+        const HDC previous_dc = wglGetCurrentDC();
+        const auto context = reinterpret_cast<HGLRC>(handle);
+        const auto dc = reinterpret_cast<HDC>(handle2);
+
+        const bool change = previous != context || previous_dc != dc;
+        if (!change || wglMakeCurrent(dc, context)) {
+            if (const auto set_interval = reinterpret_cast<PFNWGLSWAPINTERVALEXTPROC>(wgl_proc("wglSwapIntervalEXT")))
+                set_interval(interval);
+        }
+        if (change)
+            wglMakeCurrent(previous_dc, previous);
+    }
+
+    void set_backing_size(std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int32_t, std::int32_t) {}
+}

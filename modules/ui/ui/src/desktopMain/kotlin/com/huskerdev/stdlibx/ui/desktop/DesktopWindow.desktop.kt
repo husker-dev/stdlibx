@@ -150,6 +150,7 @@ private open class DesktopWindowImpl: DesktopWindow {
     private val onShouldCloseCallback: OnClosingCallback = {
         if(forcedClosing.load()) true
         else {
+            @Suppress("CanBeVal")
             var shouldClose = true
             onClosing.invokeEach {
                 if(!it()) shouldClose = false

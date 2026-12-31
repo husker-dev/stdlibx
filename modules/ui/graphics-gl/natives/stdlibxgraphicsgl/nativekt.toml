@@ -10,6 +10,7 @@ language-windows = "cpp"
 language-linux = "c"
 project_dir = "."
 profile = "Release"
+namespace = "stdlibx_ui_graphics_gl"
 
 [kotlin]
 package = "com.huskerdev.stdlibx.graphics.gl"

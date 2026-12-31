@@ -38,7 +38,7 @@
     return WindowHandleType_NS;
 }
 
-+ (void) pollMessage {
++ (BOOL) pollMessage {
     [ThreadUtilities performOnMainThread:YES block:^{
         for (;;) {
             NSEvent* event = [NSApp nextEventMatchingMask:NSEventMaskAny
@@ -49,9 +49,11 @@
             [NSApp sendEvent:event];
         }
     }];
+    return YES;
 }
 
-+ (void) waitMessage:(int32_t)timeoutMs {
++ (BOOL) waitMessage:(int32_t)timeoutMs {
+    __block BOOL running = YES;
     [ThreadUtilities performOnMainThread:YES block:^{
         NSDate* date = timeoutMs == -1 ? [NSDate distantFuture] :
             [NSDate dateWithTimeIntervalSinceNow:timeoutMs / 1000.0];
@@ -62,8 +64,9 @@
         if (event == nil) return;
 
         [NSApp sendEvent:event];
-        [self pollMessage];
+        running = [self pollMessage];
     }];
+    return running;
 }
 
 + (void) postEmptyMessage {

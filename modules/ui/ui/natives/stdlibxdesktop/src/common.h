@@ -171,3 +171,7 @@ enum {
 #define VirtualKey_VOLUME_UP 122
 #define VirtualKey_VOLUME_DOWN 123
 #define VirtualKey_VOLUME_MUTE 124
+#define VirtualKey_BACK 130
+#define VirtualKey_MENU 131
+#define VirtualKey_MEDIA_PLAY_PAUSE 138
+#define VirtualKey_MEDIA_STOP 139

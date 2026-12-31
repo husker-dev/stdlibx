@@ -94,7 +94,7 @@ data class WGLContextImpl(
     override val profile: GLProfile,
     override val debug: Boolean,
 ): WGLContext {
-    override val handles: LongArray = longArrayOf(handle, 0, 0, 0)
+    override val handles: LongArray = longArrayOf(handle, dcHandle, 0, 0)
 
     internal constructor(description: GlContextDescription): this(
         handle = description.handles!![0],
@@ -103,7 +103,10 @@ data class WGLContextImpl(
         minorVersion = description.minorVersion,
         profile = GLProfile.entries[description.profile],
         debug = description.debug
-    )
+    ) {
+        handles[2] = description.handles!![2]
+        handles[3] = description.handles!![3]
+    }
 }
 
 // macOS

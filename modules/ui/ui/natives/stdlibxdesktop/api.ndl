@@ -4,8 +4,8 @@ namespace global {
     [internal] void run_on_event_compatible_thread(ApplicationThreadCallback runnable);
     [internal] WindowHandleType get_window_type();
 
-    [internal] void poll_message();
-    [internal] void wait_message(i32 timeout_ms);
+    [internal] bool poll_message();
+    [internal] bool wait_message(i32 timeout_ms);
     [internal] void post_empty_message();
 };
 
@@ -140,7 +140,7 @@ enum WindowStyle {
     i32 device_id,
     i32 type,
     f32 x,
-    f32 y
+    f32 y,
     i32 modifiers
 );
 [internal] callback OnTouchpadDataCallback = void (

@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.24)
 
-project("stdlibxgraphicsmetal")
+project("stdlibxgraphicsgl")
 
 
 # Load dependencies
 include(FetchContent)
 FetchContent_Declare(nativekt
         GIT_REPOSITORY https://github.com/husker-dev/native-kt-cmake.git
-        GIT_TAG 4.1.3
+        GIT_TAG 4.1.5
 )
 FetchContent_MakeAvailable(nativekt)
 
@@ -18,15 +18,15 @@ if(WIN32)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
     add_library(stdlibxgraphicsgl OBJECT
-            src/windows/windows.cpp
-            src/windows/windows_window.cpp
+            src/windows/windows_gl.cpp
     )
     target_include_directories(stdlibxgraphicsgl SYSTEM BEFORE PRIVATE
             "${CMAKE_CURRENT_LIST_DIR}/../../../../mingw-w64/include"
     )
     target_link_libraries(stdlibxgraphicsgl PRIVATE
             -luser32
-            -lole32
+            -lgdi32
+            -lopengl32
     )
 elseif(APPLE)
     enable_language(OBJC)

@@ -51,8 +51,28 @@ class Pointer(
     fun buttonUp(button: Int) =
         pressedButtonsList.update { it - button }
 
-    override fun toString(): String =
-        "Pointer(id=$id,type=$type,x=$x,y=$y)"
+    override fun toString(): String = buildString {
+        append("Pointer(id=$id,type=$type,x=$x,y=$y")
+        if(altitudeAngle != 0f)
+            append(",altitudeAngle=$altitudeAngle")
+        if(azimuthAngle != 0f)
+            append(",azimuthAngle=$azimuthAngle")
+        if(tiltX != 0f)
+            append(",tiltX=$tiltX")
+        if(tiltY != 0f)
+            append(",tiltX=$tiltY")
+        if(pressure != 0f)
+            append(",pressure=$pressure")
+        if(twist != 0f)
+            append(",twist=$twist")
+        if(distance != 0f)
+            append(",distance=$distance")
+        if(width != 1f)
+            append(",width=$width")
+        if(height != 1f)
+            append(",height=$height")
+        append(")")
+    }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

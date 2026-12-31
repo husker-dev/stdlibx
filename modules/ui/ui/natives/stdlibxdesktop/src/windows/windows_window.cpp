@@ -1,66 +1,75 @@
 #include "touchpad.hpp"
+#include "cursor.hpp"
+#include "keyboard.hpp"
+#include <new>
 
 namespace {
-    struct WindowHandleImpl : WindowHandle {
+    constexpr wchar_t window_class_name[] = L"stdlibx-window";
+    constexpr wchar_t resize_pending[] = L"stdlibx.ResizePending";
+
+    struct WindowHandleImpl final : IWindowHandle {
+        HWND hwnd = nullptr;
         CallbackContainer callbacks;
-        float min_width = 0.f, min_height = 0.f;
-        float max_width = FLT_MAX, max_height = FLT_MAX;
-        HCURSOR cursor;
-        HMONITOR last_monitor;
+
+        WindowPointers pointers;
         ComPtr<Touchpad> touchpad;
+        bool synchronized_layout = false;
         bool com_initialized = false;
 
+        float min_width = 0.f;
+        float min_height = 0.f;
+        float max_width = FLT_MAX;
+        float max_height = FLT_MAX;
+
+        int32_t cursor_type = Cursor_DEFAULT;
+        int cursor_size = 0;
+        HCURSOR cursor = nullptr;
+        HMONITOR cursor_monitor = nullptr;
+
+        HMONITOR last_monitor = nullptr;
+
+        bool initialized = false, closing = false;
+
         explicit WindowHandleImpl(CallbackContainer&& callbacks) : callbacks(std::move(callbacks)) {
-            this->cursor = LoadCursor(nullptr, IDC_ARROW);
-            this->last_monitor = nullptr;
+            update_cursor(USER_DEFAULT_SCREEN_DPI);
+        }
 
-            if (CreateWindowW(
-                L"stdlibx-window", L"",
-                WS_OVERLAPPEDWINDOW,
-                CW_USEDEFAULT, CW_USEDEFAULT,
-                400, 400,
-                nullptr, nullptr, GetModuleHandle(nullptr),
-                this
-            )) {
-                last_monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-                WindowHandleImpl::set_size(400.f, 400.f);
+        void initialize() {
+            last_monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+            set_size(400.f, 400.f);
+            if (!hwnd)
+                return;
 
-                const auto hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-                com_initialized = SUCCEEDED(hr);
-                if (com_initialized || hr == RPC_E_CHANGED_MODE) {
-                    touchpad.Attach(new Touchpad(hwnd, this->callbacks));
-                    if (!touchpad->init())
-                        release_touchpad();
-                }
+            initialized = true;
+            const auto hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            com_initialized = SUCCEEDED(hr);
+            if (com_initialized || hr == RPC_E_CHANGED_MODE) {
+                touchpad.Attach(new Touchpad(hwnd, callbacks, pointers));
+                if (!touchpad->init())
+                    release_touchpad();
             }
+
+            // Enable hidden Windows hack to enable resizing synchronization
+            if (hwnd && compat::EnableSynchronizedLayout && compat::NtUserLayoutCompleted)
+                synchronized_layout = compat::EnableSynchronizedLayout(hwnd);
         }
 
         void release_touchpad() {
-            const ComPtr<Touchpad> current = std::move(touchpad);
-            if (current) current->close();
+            if (const auto current = std::move(touchpad))
+                current->close();
         }
 
         SIZE frame_size() const {
             RECT rect = {};
             const DWORD style = GetWindowLongW(hwnd, GWL_STYLE);
             const DWORD ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
-            const UINT dpi = compat::GetDpiForWindow(hwnd);
-
-            if (!compat::AdjustWindowRectExForDpi(&rect, style, FALSE, ex_style, dpi))
+            if (!compat::adjust_frame(hwnd, rect, style, ex_style))
                 return {};
             return { rect.right - rect.left, rect.bottom - rect.top };
         }
 
-        WindowHandleType get_type() override {
-            return WINDOWS;
-        }
-
-        std::int64_t get_handle1() override {
-            return reinterpret_cast<std::int64_t>(hwnd);
-        }
-
-        std::int64_t get_handle2() override {
-            return 0;
+        KArray<std::int64_t> get_handles() override {
+            return KArray<std::int64_t>{reinterpret_cast<std::int64_t>(hwnd), 0};
         }
 
         KString get_display_id() override {
@@ -68,12 +77,12 @@ namespace {
         }
 
         float get_dpi() override {
-            const UINT dpi = compat::GetDpiForWindow ? compat::GetDpiForWindow(hwnd) : 0;
-            return dpi ? static_cast<float>(dpi) / USER_DEFAULT_SCREEN_DPI : 1.f;
+            return static_cast<float>(compat::window_dpi(hwnd)) / USER_DEFAULT_SCREEN_DPI;
         }
 
         void request_close() override {
-            PostMessage(hwnd, WM_CLOSE, 0, 0);
+            if (hwnd)
+                PostMessageW(hwnd, WM_CLOSE, 0, 0);
         }
 
         void request_focus() override {
@@ -98,7 +107,6 @@ namespace {
                 0, 0,
                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
             );
-            UpdateWindow(hwnd);
         }
 
         void set_size(const float width, const float height) override {
@@ -110,7 +118,6 @@ namespace {
                 pixels(std::clamp(height, min_height, (std::max)(min_height, max_height)), scale, frame.cy),
                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
             );
-            UpdateWindow(hwnd);
         }
 
         void set_min_size(const float width, const float height) override {
@@ -123,17 +130,36 @@ namespace {
             this->max_height = height;
         }
 
-        void set_cursor(const Cursor value) override {
-            cursor = LoadCursor(nullptr, find_cursor(value));
+        void update_cursor(UINT dpi) {
+            const int size = compat::cursor_size(dpi);
+            if (size == cursor_size)
+                return;
+            cursor_size = size;
+            cursor = load_window_cursor(cursor_type, size);
+        }
+
+        void update_pointer_cursor(POINT point) {
+            cursor_monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+            update_cursor(compat::pointer_dpi(hwnd, cursor_monitor));
+            SetCursor(cursor);
+        }
+
+        void set_cursor(std::int32_t value) override {
+            cursor_type = value;
+            cursor_size = 0;
+            refresh_cursor();
+        }
+
+        void refresh_cursor() {
+            update_cursor(compat::window_dpi(hwnd));
 
             POINT point = {};
             RECT rect = {};
-            if (GetCursorPos(&point) &&
-                WindowFromPoint(point) == hwnd &&
-                ScreenToClient(hwnd, &point) &&
-                GetClientRect(hwnd, &rect) &&
-                PtInRect(&rect, point)
-            ) SetCursor(cursor);
+            if (!GetCursorPos(&point) || WindowFromPoint(point) != hwnd)
+                return;
+            POINT client = point;
+            if (ScreenToClient(hwnd, &client) && GetClientRect(hwnd, &rect) && PtInRect(&rect, client))
+                update_pointer_cursor(point);
         }
 
         void set_style_flag(const LONG flag, const bool value) const {
@@ -150,8 +176,7 @@ namespace {
                 if (!GetClientRect(hwnd, &rect))
                     return;
                 const DWORD ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
-                const UINT dpi = compat::GetDpiForWindow(hwnd);
-                if (!compat::AdjustWindowRectExForDpi(&rect, updated, FALSE, ex_style, dpi))
+                if (!compat::adjust_frame(hwnd, rect, updated, ex_style))
                     return;
             }
 
@@ -190,60 +215,103 @@ namespace {
             EnableWindow(hwnd, value);
         }
 
-        LRESULT handle_message(const UINT msg, const WPARAM wParam, const LPARAM lParam) override {
-            switch (msg){
+        LRESULT handle_message(const UINT msg, const WPARAM wParam, const LPARAM lParam) {
+            switch (msg) {
                 case WM_CLOSE: {
-                    if (callbacks.on_closing->invoke())
+                    if (!initialized || closing)
+                        return 0;
+                    closing = true;
+
+                    if (callbacks.on_closing->invoke() && hwnd)
                         DestroyWindow(hwnd);
+                    closing = false;
                     return 0;
                 }
-                case WM_DESTROY:
-                    release_touchpad();
-                    break;
                 case WM_NCDESTROY: {
-                    if (com_initialized) CoUninitialize();
-                    const auto callback = std::move(callbacks.on_closed);
-                    const LRESULT result = DefWindowProcW(hwnd, msg, wParam, lParam);
+                    if (synchronized_layout)
+                        RemovePropW(hwnd, resize_pending);
+                    release_touchpad();
 
+                    if (initialized)
+                        callbacks.on_closed->invoke();
+
+                    const LRESULT result = DefWindowProcW(hwnd, msg, wParam, lParam);
                     hwnd = nullptr;
-                    callback->invoke();
+
+                    if (com_initialized)
+                        CoUninitialize();
+
                     return result;
                 }
                 case DM_POINTERHITTEST:
-                    if (touchpad && touchpad->hit_test(GET_POINTERID_WPARAM(wParam)))
+                    if (const auto current = touchpad; current && current->hit_test(GET_POINTERID_WPARAM(wParam)))
                         return 0;
                     break;
                 case WM_TIMER: {
-                    if (touchpad && touchpad->tick(wParam))
+                    if (const auto current = touchpad; current && current->tick(wParam))
                         return 0;
                     break;
                 }
                 case WM_SIZE: {
-                    if (touchpad && !touchpad->resize())
+                    if (const auto current = touchpad; current && !current->resize())
                         release_touchpad();
+
+                    if (!hwnd || wParam == SIZE_MINIMIZED)
+                        return 0;
 
                     RECT client = {};
                     const float scale = get_dpi();
+
+                    // Windows handles window content resizing poorly,
+                    // so we use a hidden hack to ensure synchronization.
+                    // Specifically, we set a "pending resize" property that allows the content
+                    // to properly complete its frame (for example, by calling glFinish).
+                    // ...
+                    const bool sync = synchronized_layout && !GetPropW(hwnd, resize_pending);
+                    if (sync)
+                        SetPropW(hwnd, resize_pending, hwnd);
+
                     if (GetClientRect(hwnd, &client))
                         callbacks.on_resize->invoke(client.right / scale, client.bottom / scale);
+
+                    // ...
+                    // Remove "pending resize" property
+                    // and notify Windows that the resizing is complete
+                    if (sync && hwnd) {
+                        RemovePropW(hwnd, resize_pending);
+                        compat::NtUserLayoutCompleted(hwnd);
+                    }
                     break;
                 }
+                case WM_DISPLAYCHANGE:
+                    last_monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                    callbacks.on_display_changed->invoke(get_monitor_id(last_monitor));
+                    return 0;
                 case WM_MOVE: {
-                    RECT rect{};
+                    if (IsIconic(hwnd))
+                        return 0;
+
+                    RECT rect {};
                     const float scale = get_dpi();
                     if (GetWindowRect(hwnd, &rect))
                         callbacks.on_move->invoke(rect.left / scale, rect.top / scale);
 
+                    if (!hwnd)
+                        return 0;
                     const HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-                    if(this->last_monitor != monitor){
+                    if (last_monitor != monitor) {
                         this->last_monitor = monitor;
                         callbacks.on_display_changed->invoke(get_monitor_id(monitor));
                     }
                     break;
                 }
                 case WM_SETCURSOR: {
-                    if (LOWORD(lParam) == HTCLIENT) {
-                        SetCursor(cursor);
+                    if (reinterpret_cast<HWND>(wParam) == hwnd && LOWORD(lParam) == HTCLIENT) {
+                        POINT point {};
+                        if (GetCursorPos(&point))
+                            update_pointer_cursor(point);
+                        else
+                            SetCursor(cursor);
                         return TRUE;
                     }
                     break;
@@ -265,6 +333,8 @@ namespace {
                 }
                 case WM_KILLFOCUS:
                 case WM_SETFOCUS: {
+                    if (msg == WM_KILLFOCUS)
+                        pointers.clicks.reset();
                     callbacks.on_focus->invoke(msg == WM_SETFOCUS);
                     break;
                 }
@@ -275,186 +345,106 @@ namespace {
                 case WM_POINTERUP:
                 case WM_POINTERWHEEL:
                 case WM_POINTERHWHEEL:
-                case WM_POINTERCAPTURECHANGED: {
-                    const int32_t id = GET_POINTERID_WPARAM(wParam);
-                    POINTER_INFO info = {};
-                    
-                    if (msg == WM_POINTERCAPTURECHANGED ||
-                        !GetPointerInfo(id, &info) ||
-                        (info.pointerFlags & POINTER_FLAG_CANCELED) ||
-                        !ScreenToClient(hwnd, &info.ptPixelLocation)
-                    ) {
-                        if (touchpad && touchpad->gesture.mouse_id == id)
-                            touchpad->gesture.mouse_id = -1;
-                        callbacks.on_pointer_cancel->invoke(id, get_modifier_keys());
-                        return 0;
+                case WM_POINTERCAPTURECHANGED:
+                    // During a drag the captured mouse may not generate WM_SETCURSOR.
+                    if (msg == WM_POINTERUPDATE && pointers.mouse_id == GET_POINTERID_WPARAM(wParam) && cursor && GetCursor() == cursor) {
+                        const POINT point {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+                        if (MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST) != cursor_monitor)
+                            update_pointer_cursor(point);
                     }
 
-                    PointerType type;
-                    switch (info.pointerType) {
-                        case PT_MOUSE: type = MOUSE; break;
-                        case PT_TOUCH: type = TOUCH; break;
-                        case PT_PEN:   type = PEN;   break;
-                        default: return 0;
-                    }
-
-                    const float scale = get_dpi();
-                    const float x = info.ptPixelLocation.x / scale, y = info.ptPixelLocation.y / scale;
-                    const auto modifiers = get_modifier_keys();
-
-                    if (touchpad && type == MOUSE)
-                        touchpad->gesture.mouse_id = msg == WM_POINTERLEAVE ? -1 : id;
-
-                    if (msg == WM_POINTERLEAVE) {
-                        if (!(info.pointerFlags & POINTER_FLAG_INCONTACT))
-                            callbacks.on_pointer_leave->invoke(id, type, x, y, modifiers);
-                        return 0;
-                    }
-
-                    if (msg == WM_POINTERENTER) {
-                        callbacks.on_pointer_enter->invoke(id, type, x, y, modifiers);
-                        return 0;
-                    }
-
-                    if (msg == WM_POINTERWHEEL || msg == WM_POINTERHWHEEL) {
-                        const float delta = GET_WHEEL_DELTA_WPARAM(wParam) / 10.f;
-                        callbacks.on_pointer_scroll->invoke(id, type, x, y,
-                            msg == WM_POINTERHWHEEL ? delta : 0.f,
-                            msg == WM_POINTERWHEEL ? delta : 0.f, modifiers);
-                        return 0;
-                    }
-
-                    // Additional mouse buttons can change during WM_POINTERUPDATE.
-                    const auto change = info.ButtonChangeType;
-                    if (change >= POINTER_CHANGE_FIRSTBUTTON_DOWN && change <= POINTER_CHANGE_FIFTHBUTTON_UP) {
-                        const int offset = change - POINTER_CHANGE_FIRSTBUTTON_DOWN;
-                        const auto& callback = offset % 2 == 0 ?
-                            callbacks.on_pointer_down :
-                            callbacks.on_pointer_up;
-                        callback->invoke(id, type, x, y, offset / 2, modifiers);
-
-                    } else if (msg == WM_POINTERUPDATE) {
-                        callbacks.on_pointer_move->invoke(id, type, x, y, modifiers);
-
-                    } else if (change == POINTER_CHANGE_NONE && type != MOUSE) {
-                        const auto& callback = msg == WM_POINTERDOWN ?
-                            callbacks.on_pointer_down :
-                            callbacks.on_pointer_up;
-                        callback->invoke(id, type, x, y, 0, modifiers);
-                    }
-                    return 0;
-                }
+                    // Pen hover can reach the client area without WM_SETCURSOR.
+                    if (pointers.handle(hwnd, callbacks, msg, wParam, get_dpi(), [&](const POINT screen) {
+                        if (
+                            msg == WM_POINTERENTER || GetCursor() != cursor ||
+                            MonitorFromPoint(screen, MONITOR_DEFAULTTONEAREST) != cursor_monitor
+                        ) update_pointer_cursor(screen);
+                    })) return 0;
+                    break;
                 case WM_KEYDOWN:
                 case WM_SYSKEYDOWN:
                 case WM_KEYUP:
-                case WM_SYSKEYUP: {
-                    int scancode = HIWORD(lParam) & (KF_EXTENDED | 0xff);
-                    if (!scancode)
-                        scancode = MapVirtualKeyW(static_cast<UINT>(wParam), MAPVK_VK_TO_VSC);
-
-                    // HACK: Alt+PrtSc has a different scancode than just PrtSc
-                    if (scancode == 0x54)
-                        scancode = 0x137;
-
-                    // HACK: Ctrl+Pause has a different scancode than just Pause
-                    if (scancode == 0x146)
-                        scancode = 0x45;
-
-                    // HACK: CJK IME sets the extended bit for right Shift
-                    if (scancode == 0x136)
-                        scancode = 0x36;
-
-                    BYTE keyboardState[256]{};
-                    WCHAR unicodeBuffer[16]{};
-                    int bufferLength = 0;
-
-                    if (GetKeyboardState(keyboardState)) {
-                        bufferLength = ToUnicode(
-                            static_cast<UINT>(wParam), scancode,
-                            keyboardState, unicodeBuffer,
-                            std::size(unicodeBuffer), 4
-                        );
-                    }
-                    const auto unicodeString = bufferLength > 0
-                        ? KOptional(wchar_to_kstring(unicodeBuffer, bufferLength))
-                        : KOptional<KString>();
-
-                    if(HIWORD(lParam) & KF_UP){
-                        callbacks.on_key_up->invoke(
-                            translate_key(scancode),
-                            scancode,
-                            std::move(unicodeString),
-                            get_modifier_keys()
-                        );
-                    } else {
-                        if (!(HIWORD(lParam) & KF_REPEAT)) {
-                            callbacks.on_key_down->invoke(
-                                translate_key(scancode),
-                                scancode,
-                                unicodeString,
-                                get_modifier_keys()
-                            );
-                        }
-                        callbacks.on_key_typed->invoke(
-                            translate_key(scancode),
-                            scancode,
-                            std::move(unicodeString),
-                            get_modifier_keys()
-                        );
-                    }
+                case WM_SYSKEYUP:
+                    handle_key_message(hwnd, callbacks, msg, static_cast<UINT>(wParam), lParam);
                     break;
-                }
                 case WM_DPICHANGED: {
-                    const auto rect = reinterpret_cast<RECT*>(lParam);
+                    const RECT rect = *reinterpret_cast<const RECT*>(lParam);
+                    update_cursor(LOWORD(wParam));
+                    callbacks.on_dpi_changed->invoke(static_cast<float>(LOWORD(wParam)) / USER_DEFAULT_SCREEN_DPI);
+                    if (!hwnd)
+                        return 0;
+
                     SetWindowPos(
                         hwnd, nullptr,
-                        rect->left,
-                        rect->top,
-                        rect->right - rect->left,
-                        rect->bottom - rect->top,
-                        SWP_NOZORDER
+                        rect.left, rect.top,
+                        rect.right - rect.left, rect.bottom - rect.top,
+                        SWP_NOZORDER | SWP_NOACTIVATE
                     );
-                    callbacks.on_dpi_changed->invoke(get_dpi());
+                    if (hwnd)
+                        refresh_cursor();
                     return 0;
                 }
-                case WM_NCCALCSIZE: {
-                    /*
-                    int style = wrapper->style;
-
-                    if (wParam == TRUE && style != 0) {
-                        auto& params = *reinterpret_cast<NCCALCSIZE_PARAMS*>(lParam);
-
-                        if (IsMaximized(hwnd)) {
-                            MONITORINFO info {};
-                            info.cbSize = sizeof(MONITORINFO);
-                            GetMonitorInfo(MonitorFromRect(params.rgrc, MONITOR_DEFAULTTONEAREST), &info);
-
-                            params.rgrc[0] = info.rcWork;
-                        } else if(style == 2)
-                            params.rgrc[0].right -= 1;
-                        return 0;
-                    }*/
-                    break;
-                }
-                /*
-                case WM_PAINT: {
-                     wrapper->onPaintDirtyCallback->call();
-                     break;
-                }
-                case WM_SETTINGCHANGE: {
-                    if(wcscmp((wchar_t*)lParam, L"ImmersiveColorSet") == 0)
-                        updateTheme(hwnd, wrapper->theme);
-
-                    break;
-                }
-                */
                 default: break;
             }
-            return DefWindowProcW(hwnd, msg, wParam, lParam);
+            return hwnd ? DefWindowProcW(hwnd, msg, wParam, lParam) : 0;
         }
     };
 }
 
-IWindowHandle* IWindowHandle::_create(CallbackContainer callbacks) {
-    return new WindowHandleImpl(std::move(callbacks));
+static LRESULT CALLBACK WndProc(const HWND hwnd, const UINT msg, const WPARAM wParam, const LPARAM lParam) {
+    using WindowRef = std::shared_ptr<WindowHandleImpl>;
+    WindowRef* ref;
+
+    // Place WindowHandleImpl into GWLP_USERDATA on WM_NCCREATE and clear on WM_NCDESTROY
+    if (msg == WM_NCCREATE) {
+        const auto cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+        if (!cs->lpCreateParams)
+            return FALSE;
+
+        ref = new (std::nothrow) WindowRef(*static_cast<WindowRef*>(cs->lpCreateParams));
+        if (!ref)
+            return FALSE;
+
+        SetLastError(ERROR_SUCCESS);
+        if (!SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(ref)) &&
+            GetLastError() != ERROR_SUCCESS) {
+            delete ref;
+            return FALSE;
+        }
+        (*ref)->hwnd = hwnd;
+    } else {
+        ref = reinterpret_cast<WindowRef*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+        if (!ref)
+            return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+
+    // Keep the object alive until WM_NCDESTROY.
+    const auto window = *ref;
+    if (msg == WM_NCDESTROY) {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        delete ref;
+    }
+    return window->handle_message(msg, wParam, lParam);
+}
+
+void register_window_class() {
+    WNDCLASSW wc{};
+    wc.style = CS_OWNDC;
+    wc.lpfnWndProc = WndProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = window_class_name;
+    RegisterClassW(&wc);
+}
+
+std::shared_ptr<IWindowHandle> IWindowHandle::_create(CallbackContainer callbacks) {
+    auto window = std::make_shared<WindowHandleImpl>(std::move(callbacks));
+    if (CreateWindowW(
+        window_class_name, L"",
+        WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT, CW_USEDEFAULT,
+        400, 400,
+        nullptr, nullptr,
+        GetModuleHandleW(nullptr), &window
+    )) window->initialize();
+    return window;
 }

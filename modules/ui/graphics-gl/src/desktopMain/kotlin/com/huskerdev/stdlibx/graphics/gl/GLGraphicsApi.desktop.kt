@@ -14,6 +14,10 @@ actual class GLGraphicsApi(
     val context: GLContext
 ): GraphicsApi {
     actual companion object: GraphicsApi.Companion {
+        init {
+            loadLibStdlibxgraphicsglSync()
+        }
+
         actual override val name: String = "OpenGL"
 
         actual override val devices: List<GraphicsDevice>

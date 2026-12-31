@@ -50,7 +50,8 @@ actual object DesktopApplication: Application {
             try {
                 init()
                 while (applicationIsRunning.load()) {
-                    waitMessage(-1)
+                    if (!waitMessage(-1))
+                        break
 
                     wakeupPending.store(false)
                     while (true) {

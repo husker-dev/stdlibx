@@ -14,6 +14,9 @@ fun main() = DesktopApplication.runApplicationLoop {
         onClosed += {
             DesktopApplication.cancelApplicationLoop()
         }
+        onPointerMove += {
+            println(it.pointer)
+        }
         visible = true
     }
 }

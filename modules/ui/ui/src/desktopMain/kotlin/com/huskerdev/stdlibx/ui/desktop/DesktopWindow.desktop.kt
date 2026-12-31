@@ -48,7 +48,14 @@ private open class DesktopWindowImpl: DesktopWindow {
         id: Int, deviceId: Int, type: Int, x: Float, y: Float, modifiers: Int,
         update: Pointer.() -> Unit = {}
     ): Pointer {
-        val existing = pointers.firstOrNull { it.id == id }
+        var existing = pointers.firstOrNull { it.id == id }
+
+        // A pen may switch to its eraser without leaving the digitizer.
+        if (existing != null && existing.type.ordinal != type) {
+            onPointerCanceledCallback(id, existing.deviceId, modifiers)
+            existing = null
+        }
+
         val pointer = existing ?: Pointer(id, deviceId, PointerType.entries[type], x, y)
         if (existing != null) {
             pointer.deviceId = deviceId
@@ -73,15 +80,19 @@ private open class DesktopWindowImpl: DesktopWindow {
         width: Float,
         height: Float,
     ) {
-        if (type != PointerType.PEN && type != PointerType.ERASER) return
+        this.pressure = pressure
+        if (type == PointerType.MOUSE)
+            return
+
+        this.width = if (width > 0f) width else 1f
+        this.height = if (height > 0f) height else 1f
+        if (type == PointerType.TOUCH)
+            return
 
         this.tiltX = tiltX
         this.tiltY = tiltY
-        this.pressure = pressure
         this.twist = twist
         this.distance = distance
-        this.width = if (width > 0f) width else 1f
-        this.height = if (height > 0f) height else 1f
 
         // Tilt is in degrees. Both spherical angles are in radians.
         if (abs(tiltX) == 90f || abs(tiltY) == 90f) {
@@ -350,43 +361,10 @@ private open class DesktopWindowImpl: DesktopWindow {
         onKeyTyped.invokeEach { it(event) }
     }
 
-    private val handle = WindowHandle(
-        CallbackContainer.Companion(
-            onClosing = onShouldCloseCallback,
-            onClosed = onWillCloseCallback,
-            onResize = onResizeCallback,
-            onMove = onMoveCallback,
-            onFocus = onFocusCallback,
-            onDpiChanged = onDpiChangedCallback,
-            onDisplayChanged = onDisplayChangedCallback,
-
-            onPointerMove = onPointerMoveCallback,
-            onPointerEnter = onPointerEnterCallback,
-            onPointerLeave = onPointerLeaveCallback,
-            onPointerDown = onPointerDownCallback,
-            onPointerUp = onPointerUpCallback,
-            onPointerClick = onPointerClickCallback,
-            onPointerCancel = onPointerCanceledCallback,
-            onPointerScroll = onPointerScrollCallback,
-
-            onTouchpadZoomBegin = onPointerZoomBeginCallback,
-            onTouchpadZoom = onPointerZoomCallback,
-            onTouchpadZoomEnd = onPointerZoomEndCallback,
-
-            onTouchpadRotationBegin = onPointerRotationBeginCallback,
-            onTouchpadRotation = onPointerRotationCallback,
-            onTouchpadRotationEnd = onPointerRotationEndCallback,
-
-            onKeyDown = onKeyDownCallback,
-            onKeyUp = onKeyUpCallback,
-            onKeyTyped = onKeyTypedCallback
-        )
-    )
+    // ===================================================
 
     override val parent: UIElement? = null
     override val application: Application = DesktopApplication
-
-    override val handles: LongArray = handle.getHandles()
 
     override var api: GraphicsApi? = null
 
@@ -478,13 +456,13 @@ private open class DesktopWindowImpl: DesktopWindow {
             handle.setMaximizable(value)
         }
 
-    override var dpi: Float = handle.getDpi()
+    override var dpi: Float = 0f
         get() {
             assertNotClosed()
             return field
         }
 
-    override var displayId: String = handle.getDisplayId()
+    override var displayId: String = ""
         get() {
             assertNotClosed()
             return field
@@ -664,7 +642,45 @@ private open class DesktopWindowImpl: DesktopWindow {
             handle.setMaxSize(_maxWidth, _maxHeight)
         }
 
+    private val handle = WindowHandle(
+        CallbackContainer.Companion(
+            onClosing = onShouldCloseCallback,
+            onClosed = onWillCloseCallback,
+            onResize = onResizeCallback,
+            onMove = onMoveCallback,
+            onFocus = onFocusCallback,
+            onDpiChanged = onDpiChangedCallback,
+            onDisplayChanged = onDisplayChangedCallback,
+
+            onPointerMove = onPointerMoveCallback,
+            onPointerEnter = onPointerEnterCallback,
+            onPointerLeave = onPointerLeaveCallback,
+            onPointerDown = onPointerDownCallback,
+            onPointerUp = onPointerUpCallback,
+            onPointerClick = onPointerClickCallback,
+            onPointerCancel = onPointerCanceledCallback,
+            onPointerScroll = onPointerScrollCallback,
+
+            onTouchpadZoomBegin = onPointerZoomBeginCallback,
+            onTouchpadZoom = onPointerZoomCallback,
+            onTouchpadZoomEnd = onPointerZoomEndCallback,
+
+            onTouchpadRotationBegin = onPointerRotationBeginCallback,
+            onTouchpadRotation = onPointerRotationCallback,
+            onTouchpadRotationEnd = onPointerRotationEndCallback,
+
+            onKeyDown = onKeyDownCallback,
+            onKeyUp = onKeyUpCallback,
+            onKeyTyped = onKeyTypedCallback
+        )
+    )
+
+    override val handles: LongArray = handle.getHandles()
+
     init {
+        dpi = handle.getDpi()
+        displayId = handle.getDisplayId()
+
         DesktopApplication.activeWindows.update { it + this }
     }
 
